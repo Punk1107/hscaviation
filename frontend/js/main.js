@@ -749,6 +749,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (window.location.protocol === 'file:') {
+      document.querySelectorAll('a[href="/"]').forEach((a) => a.setAttribute('href', 'index.html'));
+    }
     initTheme();
     initScrollProgressAndTop();
     initMobileMenu();
