@@ -166,6 +166,12 @@ app.use((req, res, next) => {
   return next();
 });
 
+// Redirect /index.html -> / for clean canonical homepage URL
+app.get('/index.html', (req, res) => {
+  const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  return res.redirect(301, `/${qs}`);
+});
+
 app.use(
   express.static(FRONTEND_DIR, {
     extensions: ['html'],
@@ -221,7 +227,7 @@ if (require.main === module) {
   const HOST = process.env.HOST || '0.0.0.0';
   server = app.listen(PORT, HOST, () => {
     console.log(`\n✈️  HSC Aviation Server running on http://${HOST}:${PORT}`);
-    console.log(`   • Website:         http://localhost:${PORT}/index.html`);
+    console.log(`   • Website:         http://localhost:${PORT}/`);
     console.log(`   • Contact Form:    http://localhost:${PORT}/contact.html`);
     console.log(`   • Admin Dashboard: http://localhost:${PORT}/admin.html`);
     console.log(`   • Health Check:    http://localhost:${PORT}/api/health\n`);
