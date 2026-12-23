@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="hscBg" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B2545"/>
+      <stop offset="100%" stop-color="#134074"/>
+    </linearGradient>
+    <linearGradient id="hscWing" x1="12" y1="16" x2="54" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="hscGold" x1="20" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield Frame -->
+  <path d="M32 4L54 12.5V30.5C54 44.5 44.6 55.2 32 60C19.4 55.2 10 44.5 10 30.5V12.5L32 4Z" fill="url(#hscBg)" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Inner Precision Ring -->
+  <path d="M32 9L49 15.6V30.2C49 41.4 41.8 50 32 54.2C22.2 50 15 41.4 15 30.2V15.6L32 9Z" stroke="#E0F2FE" stroke-opacity="0.18" stroke-width="1"/>
+  <!-- Stylized Swept Aviation Delta / Aircraft Vector -->
+  <path d="M32 15L35.4 27.6L47.5 32.8L47.5 36.2L35.2 33.4L34.4 43.2L39.2 46.2V48.8L32 46.8L24.8 48.8V46.2L29.6 43.2L28.8 33.4L16.5 36.2V32.8L28.6 27.6L32 15Z" fill="#F8FAFC"/>
+  <!-- Safety Horizon Accent Arc -->
+  <path d="M18 25.5C22.2 21.8 26.9 20 32 20C37.1 20 41.8 21.8 46 25.5" stroke="url(#hscGold)" stroke-width="2" stroke-linecap="round"/>
+  <!-- Winglet Accent -->
+  <circle cx="32" cy="15" r="2" fill="url(#hscWing)"/>
+</svg>

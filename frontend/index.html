@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSC Aviation — Global Leadership in Aviation Safety</title>
+  <meta name="description" content="HSC Aviation ให้คำปรึกษาและฝึกอบรมด้านความปลอดภัยทางการบิน ระบบการจัดการความปลอดภัย (SMS) การบริหารความเสี่ยง การสอบสวนอุบัติเหตุ และปัจจัยมนุษย์" />
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    (function () {
+      var t = localStorage.getItem('hsc-aviation-theme');
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+    })();
+  </script>
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="HSC Aviation Home">
+        <img src="images/hsc-logo.svg" alt="HSC Aviation Logo" class="brand-logo" width="42" height="42" />
+        <span class="brand-text">
+          <span class="brand-name">HSC Aviation</span>
+          <span class="brand-sub">Human Systems Corporation</span>
+        </span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="เมนูหลัก">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="consultancy.html" class="nav-link">บริการให้คำปรึกษา</a>
+        <a href="compliance.html" class="nav-link">บริการจัดทำมาตรฐานตามข้อกำหนด</a>
+        <a href="training.html" class="nav-link">หลักสูตรฝึกอบรมของเรา</a>
+        <a href="clients.html" class="nav-link">ลูกค้าของเรา</a>
+        <a href="contact.html" class="nav-link">ติดต่อเรา</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="สลับโหมดสี">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span class="theme-label">Dark</span>
+        </button>
+
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="เปิดเมนูนำทาง" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-label="เมนูมือถือ">
+    <a href="index.html" class="nav-link active">Home</a>
+    <a href="consultancy.html" class="nav-link">บริการให้คำปรึกษา</a>
+    <a href="compliance.html" class="nav-link">บริการจัดทำมาตรฐานตามข้อกำหนด</a>
+    <a href="training.html" class="nav-link">หลักสูตรฝึกอบรมของเรา</a>
+    <a href="clients.html" class="nav-link">ลูกค้าของเรา</a>
+    <a href="contact.html" class="nav-link">ติดต่อเรา</a>
+    <div class="mobile-drawer-footer">
+      <div><strong>Tel:</strong> 082-7961799, 082-7961834</div>
+      <div><strong>Email:</strong> hscaviation@gmail.com</div>
+    </div>
+  </div>
+
+  <main id="mainContent">
+    <!-- Hero Section -->
+    <section class="hero">
+      <img src="images/hero-aviation.jpg" alt="รันเวย์ท่าอากาศยานยามอัสดง — HSC Aviation" class="hero-bg" fetchpriority="high" decoding="async" />
+      <div class="hero-overlay"></div>
+      <div class="hero-grid"></div>
+      <div class="container">
+        <div class="hero-content">
+          <span class="eyebrow eyebrow-light">
+            <span class="eyebrow-dot"></span>
+            Human Systems Corporation (HSC) · Est. พ.ศ. 2552
+          </span>
+          <h1 class="hero-title">
+            Global Leadership in <span class="accent">Aviation Safety</span>
+          </h1>
+          <p class="hero-lead">
+            ที่ปรึกษาและฝึกอบรมด้านมาตรฐานความปลอดภัยทางการบินสำหรับสายการบิน ท่าอากาศยาน หน่วยงานซ่อมบำรุงอากาศยาน และหน่วยงานบริการภาคพื้น เพื่อยกระดับบุคลากรทางการบินสู่มาตรฐานระดับสากล
+          </p>
+          <div class="hero-actions">
+            <a href="consultancy.html" class="btn btn-primary">
+              สำรวจบริการให้คำปรึกษา
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <a href="training.html" class="btn btn-outline-light">
+              ดูหลักสูตรฝึกอบรม (22 หลักสูตร)
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Floating Key Metrics Strip -->
+    <section class="metrics-strip" aria-label="ภาพรวมความเชี่ยวชาญ HSC Aviation">
+      <div class="container">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-value">2552</span>
+            <span class="metric-label">ก่อตั้งบริษัท HSC</span>
+            <span class="metric-sub">Human Systems Corporation</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-value">04</span>
+            <span class="metric-label">สาขาความเชี่ยวชาญหลัก</span>
+            <span class="metric-sub">SMS · ORM · Investigation · HF</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-value">22</span>
+            <span class="metric-label">หลักสูตรฝึกอบรมเฉพาะทาง</span>
+            <span class="metric-sub">ดำเนินการโดยสถาบัน ASCI</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-value">20+</span>
+            <span class="metric-label">หน่วยงานทางการบินที่ไว้วางใจ</span>
+            <span class="metric-sub">สายการบิน ท่าอากาศยาน และ MRO</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: เกี่ยวกับเรา (100% Verbatim) -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="split-grid">
+          <div class="reveal">
+            <span class="eyebrow">About HSC Aviation</span>
+            <h2 class="section-title">เกี่ยวกับเรา</h2>
+            <p class="prose-text">
+              HSC Aviation เป็นหน่วยงานหนึ่งของบริษัท ฮิวแมนซิสเต็มส์คอร์ปอเรชั่น (Human Systems Corporation : HSC) ซึ่ง HSC ก่อตั้งเมื่อ พ.ศ. 2552 เป็นบริษัทที่ปรึกษาและฝึกอบรม ให้แก่หน่วยงานต่างๆในภาคอุตสาหกรรมขนาดใหญ่ได้แก่ระบบการขนส่งขนาดใหญ่ อุตสาหกรรมน้ำมันและแก๊ส เคมีและปิโตรเคมี โรงไฟฟ้า
+            </p>
+            <p class="prose-text">
+              HSC Aviation เป็นส่วนงานที่จัดตั้งขึ้นมาโดยเฉพาะเพื่อตอบสนองความต้องการของลูกค้าในอุตสาหกรรมการบินได้แก่ สายการบิน ท่าอากาศยาน หน่วยงานซ่อมบำรุงอากาศยานและหน่วยงานบริการภาคพื้นเพื่อให้คำปรึกษาและฝึกอบรมด้านมาตรฐานความปลอดภัยทางการบิน เพื่อให้บุคลลากรทางการบินมีความรู้ ความสามารถและได้มาตรฐานในระดับสากล สามารถแข่งขันกับต่างประเทศได้ภายใต้อุตสาหกรรมการบินที่ขยายตัวเพิ่มมากขึ้นอย่างต่อเนื่อง
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:26px;">
+              <a href="clients.html" class="btn btn-secondary">ดูรายชื่อลูกค้าของเรา (20 หน่วยงาน)</a>
+              <a href="contact.html" class="btn btn-primary">ติดต่อปรึกษาทีมงาน</a>
+            </div>
+          </div>
+
+          <div class="editorial-image-wrap reveal">
+            <img src="images/about-cockpit.jpg" alt="ห้องนักบินอากาศยานพาณิชย์ — ความปลอดภัยทางการบินและปัจจัยมนุษย์" loading="lazy" />
+            <div class="image-caption-badge">
+              <div>
+                <strong>มาตรฐานความปลอดภัยระดับสากล</strong>
+                <span>CAAT · ICAO · EASA Part 145</span>
+              </div>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: สาขาความเชี่ยวชาญ 4 ด้าน (100% Verbatim) -->
+    <section class="section section-alt" id="expertise">
+      <div class="container">
+        <div class="section-header center reveal">
+          <span class="eyebrow">Core Aviation Safety Expertise</span>
+          <h2 class="section-title">สาขาความเชี่ยวชาญด้านความปลอดภัยทางการบิน</h2>
+          <p class="section-desc">
+            HSC Aviation ให้คำปรึกษาและฝึกอบรมด้านความปลอดภัยทางการบิน ในสาขาความเชี่ยวชาญด้านต่างๆดังนี้
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <a href="consultancy.html#sms" class="card card-media reveal">
+            <div class="card-media-img">
+              <img src="images/service-sms.jpg" alt="ระบบการจัดการความปลอดภัย Safety Management Systems" loading="lazy" />
+              <span class="card-media-num">01 / SMS</span>
+            </div>
+            <div class="card-media-body">
+              <h3 class="card-title">ระบบการจัดการความปลอดภัย (Safety Management Systems)</h3>
+              <p class="card-text">การออกแบบ จัดทำ ประเมินความปลอดภัย วิเคราะห์อันตราย และความปลอดภัยบนลานจอดตามมาตรฐานสากล</p>
+              <span class="card-link-arrow">
+                ดูรายละเอียดเพิ่มเติม
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </a>
+
+          <a href="consultancy.html#orm" class="card card-media reveal">
+            <div class="card-media-img">
+              <img src="images/service-ramp.jpg" alt="การบริหารความเสี่ยงด้านปฏิบัติการ Risk Management" loading="lazy" />
+              <span class="card-media-num">02 / ORM</span>
+            </div>
+            <div class="card-media-body">
+              <h3 class="card-title">การบริหารความเสี่ยงด้านปฏิบัติการ (Risk Management)</h3>
+              <p class="card-text">จัดทำกระบวนการและโปรแกรมการบริหารความเสี่ยงด้านปฏิบัติการในระบบงานทางการบินอย่างเป็นระบบ</p>
+              <span class="card-link-arrow">
+                ดูรายละเอียดเพิ่มเติม
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </a>
+
+          <a href="consultancy.html#investigation" class="card card-media reveal">
+            <div class="card-media-img">
+              <img src="images/service-investigation.jpg" alt="การสอบสวนอุบัติเหตุและอุบัติการณ์ Accident/Incident Investigation" loading="lazy" />
+              <span class="card-media-num">03 / INVESTIGATION</span>
+            </div>
+            <div class="card-media-body">
+              <h3 class="card-title">การสอบสวนอุบัติเหตุและอุบัติการณ์ (Accident/Incident Investigation)</h3>
+              <p class="card-text">การสอบสวนเหตุและวิเคราะห์สาเหตุด้วยเครื่องมือสากล อาทิ ICAM, HFACS, ECF, MORT, FTA และ Root Cause Analysis</p>
+              <span class="card-link-arrow">
+                ดูรายละเอียดเพิ่มเติม
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </a>
+
+          <a href="consultancy.html#human-factors" class="card card-media reveal">
+            <div class="card-media-img">
+              <img src="images/service-maintenance.jpg" alt="ปัจจัยมนุษย์และการจัดการความผิดพลาดของมนุษย์ Human Factors" loading="lazy" />
+              <span class="card-media-num">04 / HUMAN FACTORS</span>
+            </div>
+            <div class="card-media-body">
+              <h3 class="card-title">ปัจจัยมนุษย์ (Human Factors) และการจัดการความผิดพลาดของมนุษย์ (Error Management)</h3>
+              <p class="card-text">ครอบคลุมงานซ่อมบำรุงอากาศยาน (EASA Part 145 GM 145.A.30), CRM, TEM/LOSA, MEDA, REDA, PEAT และ HRA</p>
+              <span class="card-link-arrow">
+                ดูรายละเอียดเพิ่มเติม
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: บริการของเรา (100% Verbatim) -->
+    <section class="section" id="services">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Our Services</span>
+          <h2 class="section-title">บริการของเรา</h2>
+          <p class="section-desc">
+            บริการครบวงจรด้านความปลอดภัยทางการบิน ทั้งการให้คำปรึกษา การจัดทำมาตรฐานตามข้อกำหนด และการฝึกอบรมเฉพาะทาง
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <a href="consultancy.html" class="card card-media reveal">
+            <div class="card-media-img">
+              <img src="images/service-sms.jpg" alt="บริการให้คำปรึกษา Consultancy Service" loading="lazy" />
+              <span class="card-media-num">SERVICE 01</span>
+            </div>
+            <div class="card-media-body">
+              <span class="card-subtitle">Consultancy Service</span>
+              <h3 class="card-title">บริการให้คำปรึกษา (Consultancy Service)</h3>
+              <p class="card-text">ให้คำปรึกษาในการออกแบบ จัดทำ แก้ไขปัญหาและปรับปรุงระบบการปฏิบัติงานด้านความปลอดภัยทางการบินครบทั้ง 4 สาขาความเชี่ยวชาญ</p>
+              <span class="card-link-arrow">
+                เข้าสู่หน้าบริการให้คำปรึกษา
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </a>
+
+          <a href="compliance.html" class="card card-media reveal">
+            <div class="card-media-img">
+              <img src="images/compliance-audit.jpg" alt="บริการจัดทำมาตรฐานตามข้อกำหนด Regulatory Compliance Service" loading="lazy" />
+              <span class="card-media-num">SERVICE 02</span>
+            </div>
+            <div class="card-media-body">
+              <span class="card-subtitle">Regulatory Compliance Service</span>
+              <h3 class="card-title">บริการจัดทำมาตรฐานตามข้อกำหนด (Regulatory Compliance Service)</h3>
+              <p class="card-text">ประเมินและตรวจสอบเพื่อให้ระบบงานของลูกค้าเป็นไปตามมาตรฐานและข้อกำหนดของสำนักงานการบินพลเรือนแห่งประเทศไทย และ ICAO</p>
+              <span class="card-link-arrow">
+                เข้าสู่หน้าบริการจัดทำมาตรฐาน
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </a>
+
+          <a href="training.html" class="card card-media reveal">
+            <div class="card-media-img">
+              <img src="images/training-seminar.jpg" alt="บริการฝึกอบรม Training Services" loading="lazy" />
+              <span class="card-media-num">SERVICE 03</span>
+            </div>
+            <div class="card-media-body">
+              <span class="card-subtitle">Training Services · ASCI</span>
+              <h3 class="card-title">บริการฝึกอบรม (Training Services)</h3>
+              <p class="card-text">หลักสูตรฝึกอบรมและสัมมนาทั้ง Public, In-house และ Tailor-Made Training Course รวม 22 หลักสูตรโดยสถาบัน ASCI</p>
+              <span class="card-link-arrow">
+                เข้าสู่หน้าหลักสูตรฝึกอบรม
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Band -->
+    <section class="section" style="padding-top: 12px;">
+      <div class="container">
+        <div class="cta-band reveal">
+          <img src="images/contact-aviation.jpg" alt="ปีกเครื่องบินเหนือเมฆ — ติดต่อ HSC Aviation" class="cta-band-bg" loading="lazy" />
+          <div class="cta-band-overlay"></div>
+          <div class="cta-band-inner">
+            <div>
+              <h2>ยกระดับมาตรฐานความปลอดภัยทางการบินร่วมกับ HSC Aviation</h2>
+              <p>สอบถามรายละเอียดบริการให้คำปรึกษา การจัดทำมาตรฐานตามข้อกำหนด หรือหลักสูตรฝึกอบรมเฉพาะทางสำหรับหน่วยงานของท่าน</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:12px;">
+              <a href="tel:0827961799" class="btn btn-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                082-7961799
+              </a>
+              <a href="contact.html" class="btn btn-outline-light">ติดต่อเรา</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="index.html" class="brand">
+            <img src="images/hsc-logo.svg" alt="HSC Aviation Logo" class="brand-logo" width="40" height="40" />
+            <span class="brand-text">
+              <span class="footer-brand-name">HSC Aviation</span>
+              <span class="brand-sub">Global Leadership in Aviation Safety</span>
+            </span>
+          </a>
+          <p class="footer-desc">
+            หน่วยงานภายใต้บริษัท ฮิวแมนซิสเต็มส์คอร์ปอเรชั่น (Human Systems Corporation : HSC) ก่อตั้งเมื่อ พ.ศ. 2552 ให้คำปรึกษาและฝึกอบรมด้านมาตรฐานความปลอดภัยทางการบิน
+          </p>
+          <div class="social-row">
+            <a href="https://www.facebook.com/share/1H5dXZipis/" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="Facebook HSC Aviation">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+            </a>
+            <a href="https://www.linkedin.com/company/human-system-corporation/" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="LinkedIn Human Systems Corporation">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+            </a>
+            <a href="mailto:hscaviation@gmail.com" class="social-btn" aria-label="ส่งอีเมลถึง HSC Aviation">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="footer-title">เมนูหลัก</h3>
+          <ul class="footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="consultancy.html">บริการให้คำปรึกษา</a></li>
+            <li><a href="compliance.html">บริการจัดทำมาตรฐานตามข้อกำหนด</a></li>
+            <li><a href="training.html">หลักสูตรฝึกอบรมของเรา</a></li>
+            <li><a href="clients.html">ลูกค้าของเรา</a></li>
+            <li><a href="contact.html">ติดต่อเรา</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-title">สาขาความเชี่ยวชาญ</h3>
+          <ul class="footer-links">
+            <li><a href="consultancy.html#sms">Safety Management Systems (SMS)</a></li>
+            <li><a href="consultancy.html#orm">Operational Risk Management</a></li>
+            <li><a href="consultancy.html#investigation">Accident/Incident Investigation</a></li>
+            <li><a href="consultancy.html#human-factors">Human Factors &amp; Error Management</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-title">ข้อมูลติดต่อ</h3>
+          <ul class="footer-links">
+            <li>129 ซอยเขมาเนรมิตร ถนนประชาราษฏร์ สาย 1 , แขวงบางซื่อ , เขตบางซื่อ, กรุงเทพ 10800</li>
+            <li><a href="tel:0827961799">Tel: 082-7961799, 082-7961834</a></li>
+            <li><a href="mailto:hscaviation@gmail.com">Email: hscaviation@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>Tel: 082-7961799, 082-7961834</div>
+        <div>(C) 2009 www.hscaviation.com All Rights Reserved</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

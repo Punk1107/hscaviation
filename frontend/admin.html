@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSC Admin Dashboard — Website Analytics &amp; Contact Inquiries</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    (function () {
+      var t = localStorage.getItem('hsc-aviation-theme');
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+    })();
+  </script>
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="HSC Aviation Home">
+        <img src="images/hsc-logo.svg" alt="HSC Aviation Logo" class="brand-logo" width="40" height="40" />
+        <span class="brand-text">
+          <span class="brand-name">HSC Aviation</span>
+          <span class="brand-sub">Admin Analytics &amp; CRM</span>
+        </span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="เมนูผู้ดูแลระบบ">
+        <a href="index.html" class="nav-link">กลับหน้าหลัก</a>
+        <a href="consultancy.html" class="nav-link">บริการให้คำปรึกษา</a>
+        <a href="training.html" class="nav-link">หลักสูตรฝึกอบรม</a>
+        <a href="contact.html" class="nav-link">หน้าติดต่อเรา</a>
+        <a href="admin.html" class="nav-link active">Admin Dashboard</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="สลับโหมดสี">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span class="theme-label">Dark</span>
+        </button>
+
+        <span id="adminUserChip" class="status-pill" hidden style="font-size:0.78rem;"></span>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="adminLogoutBtn" hidden>
+          ออกจากระบบ
+        </button>
+
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="เปิดเมนูนำทาง" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile / Tablet Navigation Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-label="เมนูมือถือ">
+    <a href="index.html" class="nav-link">กลับหน้าหลัก</a>
+    <a href="consultancy.html" class="nav-link">บริการให้คำปรึกษา</a>
+    <a href="training.html" class="nav-link">หลักสูตรฝึกอบรมของเรา</a>
+    <a href="contact.html" class="nav-link">หน้าติดต่อเรา</a>
+    <a href="admin.html" class="nav-link active">Admin Dashboard</a>
+    <div class="mobile-drawer-footer">
+      <div><strong>Database:</strong> TiDB (MySQL)</div>
+      <div><strong>Email:</strong> Resend API</div>
+    </div>
+  </div>
+
+  <main id="mainContent" class="section" style="padding-top: 28px; min-height: 82vh;">
+    <div class="container">
+      <!-- Login Card -->
+      <section id="adminLoginSection" class="card card-static admin-login-box">
+        <span class="eyebrow">Staff Authentication</span>
+        <h1 class="section-title" style="font-size:1.5rem; margin-bottom:8px;">HSC Admin Dashboard</h1>
+        <p class="prose-text" style="font-size:0.92rem;">
+          เข้าสู่ระบบด้วยอีเมลและรหัสผ่านผู้ดูแลระบบ เพื่อดูสถิติผู้เข้าชมแบบ Real-time, จัดการตารางข้อความติดต่อลูกค้า และส่งอีเมลตอบกลับผ่าน Resend
+        </p>
+        <div class="admin-status-bar" style="margin-bottom:16px;">
+          <span class="status-pill"><span class="status-dot" id="dotServerLogin"></span><span id="txtServerLogin">กำลังตรวจเช็ก Backend...</span></span>
+          <span class="status-pill"><span class="status-dot" id="dotDbLogin"></span><span id="txtDbLogin">TiDB: รอตรวจสอบ</span></span>
+        </div>
+        <div id="loginError" class="form-alert error" hidden></div>
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label class="form-label" for="adminEmailInput">อีเมลผู้ดูแลระบบ <span class="req-star">*</span></label>
+            <input type="email" id="adminEmailInput" class="form-control" required placeholder="hscaviation@gmail.com" autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="adminPasswordInput">รหัสผ่าน <span class="req-star">*</span></label>
+            <div class="input-with-action">
+              <input type="password" id="adminPasswordInput" class="form-control" required placeholder="กรอกรหัสผ่านผู้ดูแลระบบ" autocomplete="current-password" />
+              <button type="button" class="input-action-btn" id="toggleKeyVisibility" aria-label="แสดง/ซ่อนรหัสผ่าน">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบหลังบ้าน</button>
+        </form>
+      </section>
+
+      <!-- Authenticated Full Admin Dashboard -->
+      <section id="adminDashboard" hidden>
+        <!-- Top Header Bar (Matches Reference Design) -->
+        <div class="dash-top-bar">
+          <div>
+            <h1 class="dash-title">HSC Admin Dashboard</h1>
+            <p class="dash-subtitle">ติดตามสถิติผู้เข้าชมเว็บไซต์แบบ Real-time และจัดการข้อความติดต่อจากลูกค้า</p>
+          </div>
+
+          <div class="dash-top-controls">
+            <div class="dash-tabs-pill" role="tablist" aria-label="หมวดหมู่ผู้ดูแลระบบ">
+              <button type="button" class="dash-tab-btn active" data-main-tab="analytics" role="tab" aria-selected="true">
+                Website Analytics
+              </button>
+              <button type="button" class="dash-tab-btn" data-main-tab="inquiries" role="tab" aria-selected="false">
+                Contact Inquiries
+                <span class="tab-count-badge" id="navNewBadge" hidden>0</span>
+              </button>
+              <button type="button" class="dash-tab-btn" data-main-tab="security" role="tab" aria-selected="false">
+                Security &amp; Audit
+              </button>
+            </div>
+
+            <span class="dash-updated-text" id="lastUpdatedLabel">อัปเดตล่าสุด --:--:--</span>
+            <button type="button" class="pill-action-btn" id="globalRefreshBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              รีเฟรช
+            </button>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             TAB 1: WEBSITE ANALYTICS
+             ================================================================ -->
+        <div id="panelAnalytics">
+          <div class="analytics-head">
+            <div>
+              <div class="analytics-title-row">
+                <h2>Website Analytics</h2>
+                <span class="live-badge" id="liveBadge"><span class="live-dot"></span><span id="liveBadgeText">LIVE 10S</span></span>
+              </div>
+              <p class="dash-subtitle">เวลาอ้างอิง Asia/Bangkok (UTC+7) · สัปดาห์เริ่มวันจันทร์ · First-Party PDPA &amp; Bot Shield</p>
+            </div>
+
+            <div class="analytics-actions">
+              <button type="button" class="pill-action-btn" id="excludeDeviceBtn">ไม่นับเครื่องนี้: ปิด</button>
+              <button type="button" class="pill-action-btn" id="exportCsvBtn">Export CSV</button>
+              <button type="button" class="pill-action-btn" id="exportJsonBtn">JSON</button>
+              <button type="button" class="pill-action-btn live-on" id="toggleLiveBtn">● อัปเดตทุก 10 วิ</button>
+            </div>
+          </div>
+
+          <div class="peak-banner-pill" id="peakHourPill">
+            ช่วงเวลาทอง (Peak): กำลังโหลดข้อมูล...
+          </div>
+
+          <!-- Filter Row: Period + Custom Date Range + Device -->
+          <div class="analytics-filter-row">
+            <div class="seg-group" id="rangeSegGroup" role="group" aria-label="ช่วงเวลา">
+              <button type="button" class="seg-btn" data-range="24h">วันนี้ (24 ชม.)</button>
+              <button type="button" class="seg-btn active" data-range="7d">7 วัน</button>
+              <button type="button" class="seg-btn" data-range="14d">14 วัน</button>
+              <button type="button" class="seg-btn" data-range="30d">30 วัน</button>
+              <button type="button" class="seg-btn" data-range="90d">90 วัน</button>
+              <button type="button" class="seg-btn" data-range="365d">ปีนี้ (365 วัน)</button>
+            </div>
+
+            <div class="date-range-group">
+              <input type="date" id="dateFromInput" class="date-input" aria-label="วันที่เริ่มต้น" />
+              <span style="font-size:0.82rem; color:var(--text-muted);">ถึง</span>
+              <input type="date" id="dateToInput" class="date-input" aria-label="วันที่สิ้นสุด" />
+              <button type="button" class="pill-action-btn" id="applyDateRangeBtn" style="min-height:34px;">ดูช่วงนี้</button>
+            </div>
+
+            <div class="seg-group" id="deviceSegGroup" role="group" aria-label="ประเภทอุปกรณ์">
+              <button type="button" class="seg-btn active" data-device="all">ทุกอุปกรณ์</button>
+              <button type="button" class="seg-btn" data-device="desktop">Desktop</button>
+              <button type="button" class="seg-btn" data-device="mobile">Mobile</button>
+              <button type="button" class="seg-btn" data-device="tablet">Tablet</button>
+            </div>
+          </div>
+
+          <div id="analyticsErrorBox" class="form-alert error" hidden></div>
+
+          <!-- Row 1: 5 Period KPI Cards (Daily, Weekly, Monthly, Yearly, All Time) -->
+          <div class="period-kpi-grid" id="periodKpiGrid">
+            <div class="period-card">
+              <div class="period-card-head">
+                <span class="period-card-title">วันนี้ (Today)</span>
+                <span class="period-card-date" id="lblToday">--</span>
+              </div>
+              <div class="period-card-main">
+                <span class="period-big-num" id="uvToday">0</span>
+                <span class="delta-pill flat" id="deltaToday">0%</span>
+              </div>
+              <div class="period-uv-label">UNIQUE VISITORS</div>
+              <div class="period-card-foot">
+                <span>Sessions: <strong id="sessToday">0</strong></span>
+                <span>Page Views: <strong id="pvToday">0</strong></span>
+              </div>
+            </div>
+
+            <div class="period-card">
+              <div class="period-card-head">
+                <span class="period-card-title">สัปดาห์นี้ (This Week)</span>
+                <span class="period-card-date" id="lblWeek">--</span>
+              </div>
+              <div class="period-card-main">
+                <span class="period-big-num" id="uvWeek">0</span>
+                <span class="delta-pill flat" id="deltaWeek">0%</span>
+              </div>
+              <div class="period-uv-label">UNIQUE VISITORS</div>
+              <div class="period-card-foot">
+                <span>Sessions: <strong id="sessWeek">0</strong></span>
+                <span>Page Views: <strong id="pvWeek">0</strong></span>
+              </div>
+            </div>
+
+            <div class="period-card">
+              <div class="period-card-head">
+                <span class="period-card-title">เดือนนี้ (This Month)</span>
+                <span class="period-card-date" id="lblMonth">--</span>
+              </div>
+              <div class="period-card-main">
+                <span class="period-big-num" id="uvMonth">0</span>
+                <span class="delta-pill flat" id="deltaMonth">0%</span>
+              </div>
+              <div class="period-uv-label">UNIQUE VISITORS</div>
+              <div class="period-card-foot">
+                <span>Sessions: <strong id="sessMonth">0</strong></span>
+                <span>Page Views: <strong id="pvMonth">0</strong></span>
+              </div>
+            </div>
+
+            <div class="period-card">
+              <div class="period-card-head">
+                <span class="period-card-title">ปีนี้ (This Year)</span>
+                <span class="period-card-date" id="lblYear">--</span>
+              </div>
+              <div class="period-card-main">
+                <span class="period-big-num" id="uvYear">0</span>
+                <span class="delta-pill flat" id="deltaYear">0%</span>
+              </div>
+              <div class="period-uv-label">UNIQUE VISITORS</div>
+              <div class="period-card-foot">
+                <span>Sessions: <strong id="sessYear">0</strong></span>
+                <span>Page Views: <strong id="pvYear">0</strong></span>
+              </div>
+            </div>
+
+            <div class="period-card highlight">
+              <div class="period-card-head">
+                <span class="period-card-title">ทั้งหมด (All Time)</span>
+                <span class="period-card-date">สะสมทั้งหมด</span>
+              </div>
+              <div class="period-card-main">
+                <span class="period-big-num" id="uvAll">0</span>
+              </div>
+              <div class="period-uv-label">UNIQUE VISITORS</div>
+              <div class="period-card-foot">
+                <span>Sessions: <strong id="sessAll">0</strong></span>
+                <span>Page Views: <strong id="pvAll">0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: 4 Engagement & Quality Cards -->
+          <div class="engage-kpi-grid">
+            <div class="engage-card">
+              <div class="engage-label">เวลาอ่านเฉลี่ย &amp; ความลึกการเลื่อน</div>
+              <div class="engage-val" id="valAvgDwell">0 วิ</div>
+              <div class="engage-sub">เลื่อนอ่านเฉลี่ย <strong id="valAvgScroll">0%</strong></div>
+            </div>
+
+            <div class="engage-card">
+              <div class="engage-label">Bounce Rate &amp; Pages / Session</div>
+              <div class="engage-val" id="valBounceRate">0%</div>
+              <div class="engage-sub">เฉลี่ย <strong id="valPagesPerSess">0</strong> หน้าต่อรอบ</div>
+            </div>
+
+            <div class="engage-card">
+              <div class="engage-label">ผู้เข้าชมใหม่ vs กลับมาซ้ำ</div>
+              <div class="engage-val" id="valNewVsRet">0% ใหม่ · 0% ซ้ำ</div>
+              <div class="split-bar" aria-label="สัดส่วนผู้เข้าชมใหม่เทียบกับกลับมาซ้ำ">
+                <div class="split-bar-new" id="barNew" style="width:50%;"></div>
+                <div class="split-bar-ret" id="barRet" style="width:50%;"></div>
+              </div>
+            </div>
+
+            <div class="engage-card">
+              <div class="engage-label">Page Speed (RUM) &amp; Bot Shield</div>
+              <div class="engage-val" id="valPageSpeed">0.00s</div>
+              <div class="engage-sub">
+                <span>กรอง Bot วันนี้ <strong id="valBotsToday">0</strong></span>
+                <span class="js-err-pill" id="valJsErrors">0 JS Errors</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: Visitors Over Time Chart + Top Pages -->
+          <div class="analytics-panels-2">
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Visitors Over Time (กราฟผู้เข้าชมตามช่วงเวลา)</h3>
+                  <span class="panel-sub" id="chartSubtitle">แสดงข้อมูลแบบรายวัน</span>
+                </div>
+                <div class="seg-group" id="chartMetricGroup">
+                  <button type="button" class="seg-btn active" data-chart-metric="uniqueVisitors">Visitors</button>
+                  <button type="button" class="seg-btn" data-chart-metric="pageViews">Page Views</button>
+                  <button type="button" class="seg-btn" data-chart-metric="sessions">Sessions</button>
+                </div>
+              </div>
+              <div class="chart-wrap" id="visitorsChartContainer"></div>
+            </div>
+
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">หน้าที่เข้าชมมากที่สุด (Top Pages)</h3>
+                  <span class="panel-sub">อันดับหน้าเว็บที่มีคนเปิดดูมากที่สุดในช่วงที่เลือก</span>
+                </div>
+              </div>
+              <div class="top-pages-list" id="topPagesList"></div>
+            </div>
+          </div>
+
+          <!-- Row 4: Peak Hour Heatmap (7 Days x 24 Hours) -->
+          <div class="analytics-panel" style="margin-bottom:18px;">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Peak Hour Heatmap (ช่วงเวลายอดนิยม จันทร์–อาทิตย์ × 00:00–23:00 น.)</h3>
+                <span class="panel-sub">เวลาประเทศไทย Asia/Bangkok (UTC+7) — วางเมาส์บนช่องเพื่อดูจำนวนการเข้าชม</span>
+              </div>
+              <div class="hm-legend">
+                <span>น้อย</span>
+                <span class="hm-legend-box" style="background:var(--bg-surface-alt);"></span>
+                <span class="hm-legend-box hm-lvl-1"></span>
+                <span class="hm-legend-box hm-lvl-2"></span>
+                <span class="hm-legend-box hm-lvl-3"></span>
+                <span class="hm-legend-box hm-lvl-4"></span>
+                <span>มาก</span>
+              </div>
+            </div>
+            <div class="heatmap-scroll">
+              <div class="heatmap-grid" id="heatmapGrid"></div>
+            </div>
+          </div>
+
+          <!-- Row 5: Real-Time Activity Stream + Device / Browser / Referrer Breakdown -->
+          <div class="analytics-panels-2">
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Real-Time Activity (กิจกรรมผู้เข้าชมล่าสุด)</h3>
+                  <span class="panel-sub">แสดง 25 กิจกรรมล่าสุดพร้อมเวลาอ่านและความลึกในการเลื่อน</span>
+                </div>
+                <span class="live-badge"><span class="live-dot"></span>ออนไลน์ 5 นาทีล่าสุด: <strong id="valActive5m">0</strong></span>
+              </div>
+              <div class="realtime-list" id="realtimeList"></div>
+            </div>
+
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">อุปกรณ์ · เบราว์เซอร์ · แหล่งที่มา</h3>
+                  <span class="panel-sub">Device, Browser &amp; Referrer Breakdown</span>
+                </div>
+              </div>
+              <div id="breakdownContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             TAB 2: CONTACT INQUIRIES (DATA TABLE + RESEND REPLY WORKSPACE)
+             ================================================================ -->
+        <div id="panelInquiries" hidden>
+          <!-- Clickable KPI Summary Cards -->
+          <div class="metrics-grid" style="margin-bottom:18px;" id="adminKpiGrid">
+            <button type="button" class="metric-card metric-card-btn active" data-kpi-status="all">
+              <span class="metric-value" id="cntAll">0</span>
+              <span class="metric-label">ข้อความทั้งหมด</span>
+              <span class="metric-sub">Total Inquiries (TiDB)</span>
+            </button>
+            <button type="button" class="metric-card metric-card-btn" data-kpi-status="new">
+              <span class="metric-value" id="cntNew">0</span>
+              <span class="metric-label">รอตรวจสอบ (New)</span>
+              <span class="metric-sub">ข้อความใหม่จากลูกค้า</span>
+            </button>
+            <button type="button" class="metric-card metric-card-btn" data-kpi-status="in_progress">
+              <span class="metric-value" id="cntInProgress">0</span>
+              <span class="metric-label">กำลังดำเนินการ</span>
+              <span class="metric-sub">In Progress</span>
+            </button>
+            <button type="button" class="metric-card metric-card-btn" data-kpi-status="replied">
+              <span class="metric-value" id="cntReplied">0</span>
+              <span class="metric-label">ตอบกลับแล้ว</span>
+              <span class="metric-sub">ส่งอีเมลผ่าน Resend แล้ว</span>
+            </button>
+          </div>
+
+          <!-- Search & Status Filter Bar -->
+          <div class="filter-toolbar">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="adminSearch" class="search-input" placeholder="ค้นหา Ticket, ชื่อ, องค์กร, อีเมล, เบอร์โทร..." aria-label="ค้นหารายการติดต่อลูกค้า" />
+            </div>
+            <div class="filter-pills" id="adminStatusFilters" role="group" aria-label="กรองตามสถานะ">
+              <button type="button" class="filter-pill active" data-status="all">ทั้งหมด</button>
+              <button type="button" class="filter-pill" data-status="new">ใหม่</button>
+              <button type="button" class="filter-pill" data-status="in_progress">กำลังดำเนินการ</button>
+              <button type="button" class="filter-pill" data-status="replied">ตอบกลับแล้ว</button>
+              <button type="button" class="filter-pill" data-status="closed">ปิดเคส</button>
+            </div>
+          </div>
+
+          <!-- Customer Inquiries Data Table -->
+          <div id="adminListPanel" style="margin-bottom: 20px;">
+            <div class="result-count" id="adminListCount">กำลังโหลดข้อมูล...</div>
+            <div class="data-table-wrap">
+              <table class="data-table" aria-label="ตารางข้อความติดต่อลูกค้า">
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>ชื่อผู้ติดต่อ / หน่วยงาน</th>
+                    <th>อีเมล / โทรศัพท์</th>
+                    <th>บริการที่สนใจ</th>
+                    <th>สถานะ</th>
+                    <th>ตอบกลับ</th>
+                    <th>วันที่ส่ง</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="inquiryTableBody"></tbody>
+              </table>
+            </div>
+            <div id="adminPagination" style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px;"></div>
+          </div>
+
+          <!-- Selected Inquiry Detail & Resend Reply Panel -->
+          <div class="card card-static" id="detailPane">
+            <div style="text-align:center; padding:42px 16px; color:var(--text-muted);">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 12px; opacity:0.6;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              <p style="margin:0; font-size:0.95rem;">คลิกที่แถวใดก็ได้ในตารางด้านบน เพื่อดูรายละเอียดข้อความ ปรับสถานะ และส่งอีเมลตอบกลับลูกค้าผ่าน Resend</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             TAB 3: SECURITY & AUDIT
+             ================================================================ -->
+        <div id="panelSecurity" hidden>
+          <div class="engage-kpi-grid" id="securityHealthGrid" style="margin-bottom:18px;">
+            <div class="engage-card">
+              <div class="engage-label">Backend Server &amp; Uptime</div>
+              <div class="engage-val" id="secUptime">--</div>
+              <div class="engage-sub" id="secServerSub">Node.js Express</div>
+            </div>
+            <div class="engage-card">
+              <div class="engage-label">TiDB / MySQL Connection</div>
+              <div class="engage-val" id="secDbVal">--</div>
+              <div class="engage-sub" id="secDbSub">Circuit Breaker: --</div>
+            </div>
+            <div class="engage-card">
+              <div class="engage-label">Resend Email &amp; Async Queue</div>
+              <div class="engage-val" id="secResendVal">--</div>
+              <div class="engage-sub" id="secResendSub">Queue: 0</div>
+            </div>
+            <div class="engage-card">
+              <div class="engage-label">Admin Security Check</div>
+              <div class="engage-val" id="secAuthVal">--</div>
+              <div class="engage-sub" id="secAuthSub">Constant-time + Brute-force Guard</div>
+            </div>
+          </div>
+
+          <div class="analytics-panel" style="margin-bottom:18px;">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Resend Email Audit Logs (ประวัติการส่งอีเมลล่าสุด 40 ฉบับ)</h3>
+                <span class="panel-sub">ตรวจสอบสถานะอีเมลยืนยันลูกค้า แจ้งเตือนทีมงาน และข้อความตอบกลับ</span>
+              </div>
+            </div>
+            <div class="data-table-wrap">
+              <table class="data-table" aria-label="ประวัติการส่งอีเมล Resend">
+                <thead>
+                  <tr>
+                    <th>เวลา</th>
+                    <th>ประเภท</th>
+                    <th>ผู้รับ</th>
+                    <th>หัวข้อ</th>
+                    <th>สถานะ</th>
+                    <th>Resend ID / หมายเหตุ</th>
+                  </tr>
+                </thead>
+                <tbody id="secEmailLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="analytics-panels-2">
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Bot Shield Activity (การกรอง Bot ล่าสุด)</h3>
+                  <span class="panel-sub">คัดกรองบอตอัตโนมัติไม่ให้นับรวมในสถิติผู้เข้าชมจริง</span>
+                </div>
+              </div>
+              <div class="realtime-list" id="secBotLogsList"></div>
+            </div>
+
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Client JS Errors (Real User Monitoring)</h3>
+                  <span class="panel-sub">บันทึกข้อผิดพลาด JavaScript ฝั่งเบราว์เซอร์ของผู้เข้าชม</span>
+                </div>
+              </div>
+              <div class="realtime-list" id="secJsErrorsList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Floating Tooltip for Charts & Heatmap -->
+  <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
+
+  <footer class="site-footer" style="padding: 26px 0;">
+    <div class="container">
+      <div class="footer-bottom" style="padding-top:0;">
+        <div>HSC Admin Dashboard · First-Party PDPA Analytics · TiDB (MySQL) + Resend</div>
+        <div>(C) 2009 www.hscaviation.com All Rights Reserved</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

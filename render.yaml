@@ -1,0 +1,49 @@
+# Render Blueprint — HSC Aviation (Frontend + Backend API in 1 Web Service)
+# Connect GitHub repo on https://dashboard.render.com -> New -> Blueprint or Web Service
+services:
+  - type: web
+    name: hsc-aviation
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TIDB_HOST
+        sync: false
+      - key: TIDB_PORT
+        value: "4000"
+      - key: TIDB_USER
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
+      - key: TIDB_DATABASE
+        value: hsc_aviation
+      - key: TIDB_SSL
+        value: "true"
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        value: punkpear@gmail.com
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        value: HSC Aviation <punkpear@gmail.com>
+      - key: ADMIN_NOTIFY_EMAIL
+        value: hscaviation@gmail.com,punkpear@gmail.com
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true

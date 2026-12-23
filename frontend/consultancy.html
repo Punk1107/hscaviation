@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSC Aviation - บริการให้คำปรึกษา</title>
+  <meta name="description" content="บริการให้คำปรึกษา (Consultancy Service) ด้านระบบการจัดการความปลอดภัย (SMS) การบริหารความเสี่ยง การสอบสวนอุบัติเหตุ และปัจจัยมนุษย์ทางการบิน" />
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    (function () {
+      var t = localStorage.getItem('hsc-aviation-theme');
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+    })();
+  </script>
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="HSC Aviation Home">
+        <img src="images/hsc-logo.svg" alt="HSC Aviation Logo" class="brand-logo" width="42" height="42" />
+        <span class="brand-text">
+          <span class="brand-name">HSC Aviation</span>
+          <span class="brand-sub">Human Systems Corporation</span>
+        </span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="เมนูหลัก">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="consultancy.html" class="nav-link active">บริการให้คำปรึกษา</a>
+        <a href="compliance.html" class="nav-link">บริการจัดทำมาตรฐานตามข้อกำหนด</a>
+        <a href="training.html" class="nav-link">หลักสูตรฝึกอบรมของเรา</a>
+        <a href="clients.html" class="nav-link">ลูกค้าของเรา</a>
+        <a href="contact.html" class="nav-link">ติดต่อเรา</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="สลับโหมดสี">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span class="theme-label">Dark</span>
+        </button>
+
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="เปิดเมนูนำทาง" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-drawer" id="mobileDrawer" aria-label="เมนูมือถือ">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="consultancy.html" class="nav-link active">บริการให้คำปรึกษา</a>
+    <a href="compliance.html" class="nav-link">บริการจัดทำมาตรฐานตามข้อกำหนด</a>
+    <a href="training.html" class="nav-link">หลักสูตรฝึกอบรมของเรา</a>
+    <a href="clients.html" class="nav-link">ลูกค้าของเรา</a>
+    <a href="contact.html" class="nav-link">ติดต่อเรา</a>
+    <div class="mobile-drawer-footer">
+      <div><strong>Tel:</strong> 082-7961799, 082-7961834</div>
+      <div><strong>Email:</strong> hscaviation@gmail.com</div>
+    </div>
+  </div>
+
+  <main id="mainContent">
+    <!-- Page Banner -->
+    <section class="page-banner">
+      <img src="images/service-sms.jpg" alt="บริการให้คำปรึกษาด้านความปลอดภัยทางการบิน" class="page-banner-bg" />
+      <div class="page-banner-overlay"></div>
+      <div class="container">
+        <div class="page-banner-content">
+          <div class="breadcrumb">
+            <a href="index.html">Home</a>
+            <span>/</span>
+            <span>บริการให้คำปรึกษา</span>
+          </div>
+          <h1>บริการให้คำปรึกษา</h1>
+          <p class="page-banner-sub">บริการให้คำปรึกษา (Consultancy Service) · สาขาความเชี่ยวชาญ (Area of Services)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Intro Overview (100% Verbatim) -->
+    <section class="section" style="padding-bottom: 42px;">
+      <div class="container">
+        <div class="card reveal" style="padding: 36px;">
+          <span class="eyebrow">Consultancy Service</span>
+          <h2 class="section-title" style="margin-bottom: 12px;">บริการให้คำปรึกษา (Consultancy Service)</h2>
+          <p class="prose-text" style="margin-bottom: 24px;">
+            HSC Aviation ให้คำปรึกษาในการออกแบบ จัดทำ แก้ไขปัญหาและปรับปรุงระบบการปฏิบัติงานในสาขาความเชี่ยวชาญในด้านต่าง ๆ ดังนี้
+          </p>
+          <div class="grid-4">
+            <a href="#sms" class="sub-service" style="margin-bottom:0; transition: all 0.2s;">
+              <span class="side-nav-num" style="display:inline-block; margin-bottom:10px;">01</span>
+              <p style="font-weight:700; color:var(--text-primary); line-height:1.5;">ด้านระบบการจัดการความปลอดภัย (Safety Management Systems)</p>
+            </a>
+            <a href="#orm" class="sub-service" style="margin-bottom:0; transition: all 0.2s;">
+              <span class="side-nav-num" style="display:inline-block; margin-bottom:10px;">02</span>
+              <p style="font-weight:700; color:var(--text-primary); line-height:1.5;">ด้านการบริหารความเสี่ยงด้านปฏิบัติการ (Risk Management)</p>
+            </a>
+            <a href="#investigation" class="sub-service" style="margin-bottom:0; transition: all 0.2s;">
+              <span class="side-nav-num" style="display:inline-block; margin-bottom:10px;">03</span>
+              <p style="font-weight:700; color:var(--text-primary); line-height:1.5;">ด้านการสอบสวนอุบัติเหตุและอุบัติการณ์ (Accident/Incident Investigation)</p>
+            </a>
+            <a href="#human-factors" class="sub-service" style="margin-bottom:0; transition: all 0.2s;">
+              <span class="side-nav-num" style="display:inline-block; margin-bottom:10px;">04</span>
+              <p style="font-weight:700; color:var(--text-primary); line-height:1.5;">ด้านปัจจัยมนุษย์ (Human Factors) และการจัดการความผิดพลาดของมนุษย์ (Error Management)</p>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Consultancy Content: สาขาความเชี่ยวชาญ (Area of Services) -->
+    <section class="section" style="padding-top: 12px;">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Area of Services</span>
+          <h2 class="section-title">สาขาความเชี่ยวชาญ (Area of Services)</h2>
+        </div>
+
+        <div class="consult-layout">
+          <!-- Sticky Side Navigation -->
+          <aside class="side-nav" aria-label="หัวข้อสาขาความเชี่ยวชาญ">
+            <h3 class="side-nav-title">สาขาความเชี่ยวชาญ</h3>
+            <ul class="side-nav-list">
+              <li>
+                <a href="#sms" class="side-nav-link active">
+                  <span class="side-nav-num">01</span>
+                  <span>ด้านระบบการจัดการความปลอดภัย (SMS)</span>
+                </a>
+              </li>
+              <li>
+                <a href="#orm" class="side-nav-link">
+                  <span class="side-nav-num">02</span>
+                  <span>ด้านการบริหารความเสี่ยงด้านปฏิบัติการ (ORM)</span>
+                </a>
+              </li>
+              <li>
+                <a href="#investigation" class="side-nav-link">
+                  <span class="side-nav-num">03</span>
+                  <span>ด้านการสอบสวนอุบัติเหตุและอุบัติการณ์</span>
+                </a>
+              </li>
+              <li>
+                <a href="#human-factors" class="side-nav-link">
+                  <span class="side-nav-num">04</span>
+                  <span>ด้านปัจจัยมนุษย์ (Human Factors) และการจัดการความผิดพลาด</span>
+                </a>
+              </li>
+            </ul>
+            <div class="side-nav-cta" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-subtle);">
+              <a href="contact.html?topic=Consultancy#contactForm" class="btn btn-primary" style="width:100%; padding:11px 16px; font-size:0.88rem;">ขอรับคำปรึกษา</a>
+            </div>
+          </aside>
+
+          <!-- Detailed Areas -->
+          <div>
+            <!-- AREA 1: SMS -->
+            <article class="area-block reveal" id="sms">
+              <div class="area-banner">
+                <img src="images/service-sms.jpg" alt="1. ด้านระบบการจัดการความปลอดภัย Safety Management Systems" loading="lazy" />
+                <div class="area-banner-overlay">
+                  <span class="area-badge">Area 01 · Safety Management Systems</span>
+                  <h2>1. ด้านระบบการจัดการความปลอดภัย (Safety Management Systems)</h2>
+                </div>
+              </div>
+              <div class="area-body">
+                <div class="sub-service">
+                  <h3>ระบบการจัดการความปลอดภัย (Safety Management Systems)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการจัดทำ รวมถึงการฝึกอบรมระบบการจัดการความปลอดภัย (Safety Management System : SMS) แก่หน่วยงานต่างๆ
+                  </p>
+                </div>
+
+                <div class="sub-service">
+                  <h3>การประเมินความปลอดภัย (Safety Assessment)/การวิเคราะห์อันตราย (Hazard Analysis)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการประเมินปลอดภัย (Safety Assessment) และการวิเคราะห์อันตราย (Hazard Analysis) ในระบบงานทางการบิน โดยใช้เทคนิคต่างๆได้แก่
+                  </p>
+                  <div class="tech-grid">
+                    <span class="tech-tag">Task Analysis</span>
+                    <span class="tech-tag">Tripod-Delta</span>
+                    <span class="tech-tag">Bow-Tie</span>
+                    <span class="tech-tag">Event tree Analysis</span>
+                    <span class="tech-tag">Fault Tree Analysis (FTA)</span>
+                    <span class="tech-tag">HAZOP</span>
+                    <span class="tech-tag">FMEA/FMECA</span>
+                  </div>
+                </div>
+
+                <div class="sub-service">
+                  <h3>ความปลอดภัยบนลานจอด (Airport Ramp Safety)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการจัดทำระบบการจัดการความปลอดภัย การประเมินปลอดภัย (Safety Assessment) การวิเคราะห์อันตราย (Hazard Analysis) ในระบบงานระบบลานจอด (Airport Ramp) โดยใช้เทคนิคต่างๆได้แก่
+                  </p>
+                  <div class="tech-grid">
+                    <span class="tech-tag">Bow-Tie</span>
+                    <span class="tech-tag">REDA</span>
+                    <span class="tech-tag">Task Analysis</span>
+                    <span class="tech-tag">Tripod-Delta</span>
+                    <span class="tech-tag">Event tree Analysis</span>
+                    <span class="tech-tag">Fault Tree Analysis (FTA)</span>
+                    <span class="tech-tag">HAZOP</span>
+                    <span class="tech-tag">FMEA/FMECA</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- AREA 2: Operational Risk Management -->
+            <article class="area-block reveal" id="orm">
+              <div class="area-banner">
+                <img src="images/service-ramp.jpg" alt="2. ด้านการบริหารความเสี่ยงด้านปฏิบัติการ Operational Risk Management" loading="lazy" />
+                <div class="area-banner-overlay">
+                  <span class="area-badge">Area 02 · Operational Risk Management</span>
+                  <h2>2. ด้านการบริหารความเสี่ยงด้านปฏิบัติการ (Operational Risk Management)</h2>
+                </div>
+              </div>
+              <div class="area-body">
+                <div class="sub-service">
+                  <h3>การบริหารความเสี่ยงด้านปฏิบัติการ (Operational Risk Management)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการบริหารความเสี่ยงด้านปฏิบัติการ การจัดทำกระบวนการและโปรแกรมการบริหารความเสี่ยงด้านปฏิบัติการในระบบงานทางการบิน การจัดสัมนาและฝึกอบรมการบริหารความเสี่ยงด้านปฏิบัติการ
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <!-- AREA 3: Accident/Incident Investigation -->
+            <article class="area-block reveal" id="investigation">
+              <div class="area-banner">
+                <img src="images/service-investigation.jpg" alt="3. ด้านการสอบสวนอุบัติเหตุและอุบัติการณ์ Accident/Incident Investigation" loading="lazy" />
+                <div class="area-banner-overlay">
+                  <span class="area-badge">Area 03 · Accident / Incident Investigation</span>
+                  <h2>3. ด้านการสอบสวนอุบัติเหตุและอุบัติการณ์ (Accident/Incident Investigation)</h2>
+                </div>
+              </div>
+              <div class="area-body">
+                <div class="sub-service">
+                  <h3>การสอบสวนอุบัติเหตุและอุบัติการณ์ และเครื่องมือการวิเคราะห์สาเหตุ</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการสอบสวนเหตุและวิเคราะห์สาเหตุ การจัดทำกระบวนการและโปรแกรมการสอบสวนเหตุในระบบงานทางการบิน การจัดสัมมนาและฝึกอบรมในกระบวนการสอบสวนเหตุด้วยเครื่องมือและเทคนิคในการสอบสวนเหตุที่สำคัญได้แก่
+                  </p>
+                  <div class="tech-grid">
+                    <span class="tech-tag">Incident Cause Analysis Method (ICAM)</span>
+                    <span class="tech-tag">Human Factors Analysis and Classification System (HFACS)</span>
+                    <span class="tech-tag">Root Causes Analysis Tools and Techniques</span>
+                    <span class="tech-tag">Event and casual factor charting (ECF)</span>
+                    <span class="tech-tag">Barrier analysis</span>
+                    <span class="tech-tag">Cause tree method</span>
+                    <span class="tech-tag">Change Analysis</span>
+                    <span class="tech-tag">5 Why</span>
+                    <span class="tech-tag">Management Oversight and Risk Tree (MORT)</span>
+                    <span class="tech-tag">Fault Tree Analysis</span>
+                    <span class="tech-tag">FMEA</span>
+                    <span class="tech-tag">Human Performance Evaluation</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- AREA 4: Human Factors & Error Management -->
+            <article class="area-block reveal" id="human-factors">
+              <div class="area-banner">
+                <img src="images/service-maintenance.jpg" alt="4. ด้านปัจจัยมนุษย์และการจัดการความผิดพลาดของมนุษย์ Human Factors" loading="lazy" />
+                <div class="area-banner-overlay">
+                  <span class="area-badge">Area 04 · Human Factors &amp; Error Management</span>
+                  <h2>4. ด้านปัจจัยมนุษย์ (Human Factors) และการจัดการความผิดพลาดของมนุษย์ (Error Management)</h2>
+                </div>
+              </div>
+              <div class="area-body">
+                <div class="sub-service">
+                  <h3>ปัจจัยมนุษย์ (Human Factors)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการออกแบบและจัดทำโครงสร้างด้านปัจจัยมุษย์ (Human Factors Program) และการประยุกต์ใช้เทคนิค เครื่องมือและวิธีการด้านปัจจัยมนุษย์ (Human Factors) ในระบบงานทางการบิน รวมถึงการจัดฝึกอบรมและสัมมนาทางด้านปัจจัยมนุษย์ (Human Factors) ในระบบงานทางการบิน
+                  </p>
+                </div>
+
+                <div class="sub-service">
+                  <h3>ปัจจัยมนุษย์ในระบบงานบำรุงรักษาอากาศยาน (Human Factors in Aircraft Maintenance)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการประยุกต์ใช้เทคนิค เครื่องมือและวิธีการด้านปัจจัยมนุษย์ (Human Factors) การจัดการความผิดพลาดของมนุษย์ (Error Management) ในระบบงานซ่อมบำรุงรักษาอากาศยาน (Aircraft Maintenance System) รวมถึงการฝึกอบรมและสัมมนาทางด้านปัจจัยมนุษย์ (Human Factors) และการจัดการความผิดพลาดของมนุษย์ (Error Management) ในระบบงานซ่อมบำรุงรักษาอากาศยาน (Aircraft Maintenance System)
+                  </p>
+                  <div class="highlight-callout">
+                    หลักสูตร Human Factors in Aircraft Maintenance ของเรา จัดทำขึ้นเป็นไปตามข้อกำหนดของ <strong>EASA Part 145 GM 145.A.30</strong> หลักสูตรนี้ใช้เป็นหลักสูตรฝึกอบรมเพื่อต่ออายุใบอนุญาตนายช่างภาคพื้นดินของสำนักมาตรฐานการบิน สำนักงานการบินพลเรือนแห่งประเทศไทย
+                  </div>
+                </div>
+
+                <div class="sub-service">
+                  <h3>การจัดการความผิดพลาดของมนุษย์ (Error Management)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการออกแบบและจัดทำโปรแกรมการจัดการความผิดพลาดของมนุษย์ (Error Management) ในระบบงานทางการบินโดยใช้เทคนิคต่างๆได้แก่
+                  </p>
+                  <div class="tech-grid">
+                    <span class="tech-tag">Procedural Error Analysis Tool (PEAT)</span>
+                    <span class="tech-tag">Ramp Error Decision Aid (REDA)</span>
+                    <span class="tech-tag">Maintenance Error Decision Aids (MEDA)</span>
+                    <span class="tech-tag">Managing Engineering Safety Health (MESH)</span>
+                    <span class="tech-tag">Crew Resource Management (CRM)</span>
+                    <span class="tech-tag">Threat and Error Management/LOSA</span>
+                  </div>
+                </div>
+
+                <div class="sub-service">
+                  <h3>การบริหารทรัพยากรลูกเรือทางการบิน (Crew Resource Management)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการออกแบบและจัดทำโปรแกรมการบริหารทรัพยากรลูกเรือทางการบิน (Crew Resource Management) รวมถึงการฝึกอบรมและสัมมนาการบริหารทรัพยากรลูกเรือทางการบิน (Crew Resource Management)
+                  </p>
+                </div>
+
+                <div class="sub-service">
+                  <h3>การจัดการภัยคุกคามและความผิดพลาด (Threat and Error Management/Line Operation Safety Audit :LOSA)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการออกแบบและจัดทำโปรแกรม Threat and Error Management (TEM)/LOSA รวมถึงการฝึกอบรมและสัมมนา Threat and Error Management (TEM)/LOSA
+                  </p>
+                </div>
+
+                <div class="sub-service">
+                  <h3>การสอบสวนและการวิเคราะห์ความผิดพลาดของผู้ปฏิบัติงาน (Human Error Investigation and Root Cause Analysis)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาด้านการสอบสวนและการวิเคราะห์ความผิดพลาดของผู้ปฏิบัติงาน (Human Error Investigation and Analysis) ในระบบงานทางการบินรวมถึงการฝึกอบรมและสัมมนาทางด้านการสอบสวนและการวิเคราะห์ความผิดพลาดของผู้ปฏิบัติงาน แก่หน่วยงานต่างๆโดยใช้เทคนิคต่างๆได้แก่
+                  </p>
+                  <div class="tech-grid">
+                    <span class="tech-tag">ICAM</span>
+                    <span class="tech-tag">HFACS</span>
+                    <span class="tech-tag">Human Performance Evaluation Process</span>
+                    <span class="tech-tag">Procedural Error Analysis Tool (PEAT)</span>
+                    <span class="tech-tag">Maintenance Error Decision Aids (MEDA)</span>
+                    <span class="tech-tag">Ramp Error Decision Aids (REDA)</span>
+                  </div>
+                </div>
+
+                <div class="sub-service">
+                  <h3>การวิเคราะห์ความเชื่อถือได้ของมนุษย์/การประเมินความผิดพลาด (Human Reliability Analysis/Human Error Assessment)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาด้านการวิเคราะห์ความเชื่อถือได้ของมนุษย์/การประเมินความผิดพลาด (Human Reliability Analysis/Human Error Assessment) ในระบบงานทางการบินแก่หน่วยงานต่างๆโดยใช้เทคนิคต่างๆได้แก่
+                  </p>
+                  <div class="tech-grid">
+                    <span class="tech-tag">Task Analysis / Hierarchical Task Analysis (HTA)</span>
+                    <span class="tech-tag">Cognitive Task Analysis (CTA)</span>
+                    <span class="tech-tag">Human Error FMEA</span>
+                    <span class="tech-tag">Human Error HAZOP</span>
+                    <span class="tech-tag">Technique for Human Error Rate Prediction (THERP )</span>
+                    <span class="tech-tag">Human Error Assessment and Reduction Technique (HEART)</span>
+                    <span class="tech-tag">Systematic Human Error Reduction and Prediction Approach (SHERPA)</span>
+                  </div>
+                </div>
+
+                <div class="sub-service">
+                  <h3>การตระหนักรู้ในสถานการณ์ (Situation awareness)</h3>
+                  <p>
+                    HSC Aviation ให้คำปรึกษาในการออกแบบและจัดทำโปรแกรมการตระหนักรู้ในสถานการณ์ (Situation Awareness) รวมถึงการจัดฝึกอบรมและสัมมนาการตระหนักรู้ในสถานการณ์ (Situation Awareness) ทางการบิน
+                  </p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="index.html" class="brand">
+            <img src="images/hsc-logo.svg" alt="HSC Aviation Logo" class="brand-logo" width="40" height="40" />
+            <span class="brand-text">
+              <span class="footer-brand-name">HSC Aviation</span>
+              <span class="brand-sub">Global Leadership in Aviation Safety</span>
+            </span>
+          </a>
+          <p class="footer-desc">
+            หน่วยงานภายใต้บริษัท ฮิวแมนซิสเต็มส์คอร์ปอเรชั่น (Human Systems Corporation : HSC) ก่อตั้งเมื่อ พ.ศ. 2552 ให้คำปรึกษาและฝึกอบรมด้านมาตรฐานความปลอดภัยทางการบิน
+          </p>
+          <div class="social-row">
+            <a href="https://www.facebook.com/share/1H5dXZipis/" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="Facebook HSC Aviation">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+            </a>
+            <a href="https://www.linkedin.com/company/human-system-corporation/" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="LinkedIn Human Systems Corporation">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+            </a>
+            <a href="mailto:hscaviation@gmail.com" class="social-btn" aria-label="ส่งอีเมลถึง HSC Aviation">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="footer-title">เมนูหลัก</h3>
+          <ul class="footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="consultancy.html">บริการให้คำปรึกษา</a></li>
+            <li><a href="compliance.html">บริการจัดทำมาตรฐานตามข้อกำหนด</a></li>
+            <li><a href="training.html">หลักสูตรฝึกอบรมของเรา</a></li>
+            <li><a href="clients.html">ลูกค้าของเรา</a></li>
+            <li><a href="contact.html">ติดต่อเรา</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-title">สาขาความเชี่ยวชาญ</h3>
+          <ul class="footer-links">
+            <li><a href="consultancy.html#sms">Safety Management Systems (SMS)</a></li>
+            <li><a href="consultancy.html#orm">Operational Risk Management</a></li>
+            <li><a href="consultancy.html#investigation">Accident/Incident Investigation</a></li>
+            <li><a href="consultancy.html#human-factors">Human Factors &amp; Error Management</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-title">ข้อมูลติดต่อ</h3>
+          <ul class="footer-links">
+            <li>129 ซอยเขมาเนรมิตร ถนนประชาราษฏร์ สาย 1 , แขวงบางซื่อ , เขตบางซื่อ, กรุงเทพ 10800</li>
+            <li><a href="tel:0827961799">Tel: 082-7961799, 082-7961834</a></li>
+            <li><a href="mailto:hscaviation@gmail.com">Email: hscaviation@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>Tel: 082-7961799, 082-7961834</div>
+        <div>(C) 2009 www.hscaviation.com All Rights Reserved</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
