@@ -4600,3 +4600,342 @@ textarea.form-control {
     gap: 3px;
   }
 }
+
+
+/* ==========================================================================
+   Admin Dashboard v2 — Pixel-Accurate Match to Reference Screenshots
+   Scoped strictly to body.admin-page (zero impact on public website pages)
+   ========================================================================== */
+body.admin-page {
+  --bg-page: #F4F8FB;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F3F7FB;
+  --border-subtle: #E6EEF5;
+  --border-strong: #D5E2EE;
+  --brand-primary: #0284C7;
+  --brand-primary-hover: #0369A1;
+  --text-accent: #0284C7;
+  --shadow-xs: 0 2px 10px rgba(15, 23, 42, 0.032);
+  --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.045);
+}
+
+[data-theme="dark"] body.admin-page,
+html[data-theme="dark"] body.admin-page {
+  --bg-page: #0B111A;
+  --bg-surface: #121A26;
+  --bg-surface-alt: #172231;
+  --border-subtle: #202E40;
+  --border-strong: #2D3F56;
+  --brand-primary: #38BDF8;
+  --brand-primary-hover: #0EA5E9;
+  --text-accent: #38BDF8;
+}
+
+body.admin-page .site-header.admin-topbar {
+  height: 58px;
+  border-top: none;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+body.admin-page .admin-topbar .brand-logo {
+  width: 32px;
+  height: 32px;
+}
+
+body.admin-page .admin-topbar .brand-name {
+  font-size: 0.96rem;
+}
+
+body.admin-page .container {
+  max-width: 1320px;
+}
+
+body.admin-page .dash-top-bar {
+  margin-bottom: 26px;
+}
+
+body.admin-page .dash-title {
+  font-size: clamp(1.65rem, 2.7vw, 2.05rem);
+  letter-spacing: -0.03em;
+}
+
+body.admin-page .dash-tabs-pill {
+  padding: 5px 8px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+body.admin-page .dash-tab-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+body.admin-page .dash-tab-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-alt);
+}
+
+body.admin-page .dash-tab-btn.active {
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+body.admin-page .dash-refresh-pill {
+  border-radius: 999px;
+  padding: 7px 16px;
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+body.admin-page .period-kpi-grid.period-kpi-4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+body.admin-page .period-card,
+body.admin-page .engage-card,
+body.admin-page .analytics-panel,
+body.admin-page .cm-kpi-card,
+body.admin-page .filter-toolbar.cm-toolbar,
+body.admin-page .data-table-wrap {
+  border-radius: 16px;
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+body.admin-page .period-card {
+  padding: 20px 22px;
+}
+
+body.admin-page .period-big-num {
+  font-size: clamp(1.9rem, 2.6vw, 2.35rem);
+}
+
+body.admin-page .period-card.highlight {
+  background: linear-gradient(155deg, #EEF7FF 0%, #FFFFFF 65%);
+  border-color: #C7E2F7;
+}
+
+html[data-theme="dark"] body.admin-page .period-card.highlight {
+  background: linear-gradient(155deg, #132539 0%, #121A26 70%);
+  border-color: #244769;
+}
+
+body.admin-page .engage-kpi-grid {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+body.admin-page .engage-card {
+  padding: 20px 22px;
+}
+
+body.admin-page .analytics-panel {
+  padding: 24px 26px;
+}
+
+body.admin-page .peak-banner-pill {
+  background: #E0F2FE;
+  color: #0369A1;
+  border: 1px solid #BAE6FD;
+  padding: 6px 15px;
+  font-size: 0.82rem;
+}
+
+html[data-theme="dark"] body.admin-page .peak-banner-pill {
+  background: #12293F;
+  color: #7DD3FC;
+  border-color: #1E496E;
+}
+
+body.admin-page .seg-group,
+body.admin-page .date-range-group {
+  border-radius: 12px;
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+body.admin-page .seg-btn {
+  border-radius: 8px;
+}
+
+body.admin-page .seg-btn.active {
+  background: #0284C7;
+  color: #FFFFFF;
+}
+
+/* Borderless Heatmap Cells matching Screenshot 1 */
+body.admin-page .heatmap-compact .hm-cell {
+  border: none;
+  border-radius: 5px;
+  background: #EDF3F8;
+}
+
+html[data-theme="dark"] body.admin-page .heatmap-compact .hm-cell {
+  background: #1A2535;
+}
+
+body.admin-page .heatmap-compact .hm-lvl-1 { background: #CBE8F9; }
+body.admin-page .heatmap-compact .hm-lvl-2 { background: #7EC5EE; }
+body.admin-page .heatmap-compact .hm-lvl-3 { background: #2D9CDB; }
+body.admin-page .heatmap-compact .hm-lvl-4 { background: #0277BD; }
+
+html[data-theme="dark"] body.admin-page .heatmap-compact .hm-lvl-1 { background: #14324D; }
+html[data-theme="dark"] body.admin-page .heatmap-compact .hm-lvl-2 { background: #1A4E7A; }
+html[data-theme="dark"] body.admin-page .heatmap-compact .hm-lvl-3 { background: #0284C7; }
+html[data-theme="dark"] body.admin-page .heatmap-compact .hm-lvl-4 { background: #38BDF8; }
+
+/* Unified Stacked Sections Spacing */
+.admin-dash-section {
+  margin-top: 46px;
+  padding-top: 10px;
+  scroll-margin-top: 76px;
+}
+
+/* Contact Management Borderless Ghost Filter Pills (Exact match to Screenshot 4) */
+body.admin-page .cm-toolbar {
+  padding: 14px 18px;
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+body.admin-page .cm-toolbar .search-box {
+  max-width: 340px;
+}
+
+body.admin-page .cm-toolbar .search-input {
+  background: var(--bg-surface-alt);
+  border-color: var(--border-subtle);
+  border-radius: 10px;
+  height: 40px;
+  font-size: 0.86rem;
+}
+
+body.admin-page .cm-filter-pills {
+  gap: 6px;
+}
+
+body.admin-page .cm-filter-pills .filter-pill {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font-size: 0.85rem;
+}
+
+body.admin-page .cm-filter-pills .filter-pill:hover {
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+}
+
+body.admin-page .cm-filter-pills .filter-pill.active {
+  background: #0284C7;
+  color: #FFFFFF;
+}
+
+body.admin-page .eyebrow {
+  background: #E0F2FE;
+  color: #0284C7;
+  border-color: #BAE6FD;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 0.72rem;
+}
+
+html[data-theme="dark"] body.admin-page .eyebrow {
+  background: #12293F;
+  color: #7DD3FC;
+  border-color: #1E496E;
+}
+
+/* Subtle Custom Scrollbar for Visits List (Matches Screenshot 3) */
+body.admin-page .visits-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+body.admin-page .visits-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body.admin-page .visits-list::-webkit-scrollbar-thumb {
+  background: #0284C7;
+  border-radius: 999px;
+}
+
+/* Collapsible Extra System Diagnostics under Security Operations */
+.sec-diag-details {
+  margin-top: 8px;
+}
+
+.sec-diag-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.sec-diag-summary::-webkit-details-marker {
+  display: none;
+}
+
+.sec-diag-summary:hover {
+  border-color: var(--border-accent);
+  color: var(--text-accent);
+}
+
+.sec-diag-details[open] .sec-diag-chevron {
+  transform: rotate(180deg);
+}
+
+.sec-diag-chevron {
+  transition: transform 0.2s ease;
+}
+
+@media (max-width: 1140px) {
+  body.admin-page .period-kpi-grid.period-kpi-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  body.admin-page .period-kpi-grid.period-kpi-4 .period-card.highlight {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  body.admin-page .admin-home-link {
+    display: none;
+  }
+  body.admin-page .dash-tabs-pill {
+    border-radius: 12px;
+  }
+  body.admin-page .dash-tab-btn {
+    border-radius: 8px;
+  }
+  body.admin-page .analytics-panel {
+    padding: 16px;
+  }
+  .admin-dash-section {
+    margin-top: 32px;
+  }
+}

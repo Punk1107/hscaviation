@@ -850,11 +850,11 @@
     $('sessMonth').textContent = p.thisMonth.sessions.toLocaleString();
     $('pvMonth').textContent = p.thisMonth.pageViews.toLocaleString();
 
-    $('lblYear').textContent = p.thisYear.label;
-    $('uvYear').textContent = p.thisYear.uniqueVisitors.toLocaleString();
-    renderDeltaPill('deltaYear', p.thisYear.deltaPercent);
-    $('sessYear').textContent = p.thisYear.sessions.toLocaleString();
-    $('pvYear').textContent = p.thisYear.pageViews.toLocaleString();
+    if ($('lblYear')) $('lblYear').textContent = p.thisYear.label;
+    if ($('uvYear')) $('uvYear').textContent = p.thisYear.uniqueVisitors.toLocaleString();
+    if ($('deltaYear')) renderDeltaPill('deltaYear', p.thisYear.deltaPercent);
+    if ($('sessYear')) $('sessYear').textContent = p.thisYear.sessions.toLocaleString();
+    if ($('pvYear')) $('pvYear').textContent = p.thisYear.pageViews.toLocaleString();
 
     $('uvAll').textContent = p.allTime.uniqueVisitors.toLocaleString();
     $('sessAll').textContent = p.allTime.sessions.toLocaleString();
@@ -1431,12 +1431,14 @@
     detailAbort = new AbortController();
 
     const key = String(id);
+    const pane = $('detailPane');
+    pane.hidden = false;
     const cached = detailCache.get(key);
     if (cached) renderDetailContent(cached);
-    else $('detailPane').innerHTML = '<p class="prose-text">กำลังโหลดรายละเอียด...</p>';
+    else pane.innerHTML = '<p class="prose-text">กำลังโหลดรายละเอียด...</p>';
 
     if (scrollIntoView) {
-      $('detailPane').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     try {
@@ -1575,12 +1577,17 @@
     document.querySelectorAll('[data-main-tab]').forEach((btn) => {
       const isAct = btn.getAttribute('data-main-tab') === tab;
       btn.classList.toggle('active', isAct);
-      btn.setAttribute('aria-selected', String(isAct));
     });
 
-    $('panelAnalytics').hidden = tab !== 'analytics';
-    $('panelInquiries').hidden = tab !== 'inquiries';
-    $('panelSecurity').hidden = tab !== 'security';
+    const targetMap = {
+      analytics: $('panelAnalytics'),
+      inquiries: $('panelInquiries'),
+      security: $('panelSecurity'),
+    };
+    const targetEl = targetMap[tab];
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     if (tab === 'analytics') loadAnalytics();
     else if (tab === 'inquiries') loadInquiries();
@@ -1609,7 +1616,7 @@
       syncExcludeDeviceButton();
       syncLiveButtons();
       resetIdleTimer();
-      await Promise.all([loadAnalytics({ fresh: true }), loadInquiries()]);
+      await Promise.all([loadAnalytics({ fresh: true }), loadInquiries(), loadSecurityAudit()]);
       startLivePolling();
       toast('เข้าสู่ระบบ HSC Admin Dashboard เรียบร้อยแล้ว');
     } catch (err) {
@@ -1635,7 +1642,7 @@
       syncExcludeDeviceButton();
       syncLiveButtons();
       resetIdleTimer();
-      await Promise.all([loadAnalytics({ fresh: true }), loadInquiries()]);
+      await Promise.all([loadAnalytics({ fresh: true }), loadInquiries(), loadSecurityAudit()]);
       startLivePolling();
     } catch {
       adminKey = '';
@@ -1693,9 +1700,13 @@
       if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const tag = (document.activeElement?.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        if (activeMainTab === 'inquiries' && adminKey) {
+        if (adminKey) {
           e.preventDefault();
-          $('adminSearch')?.focus();
+          const inp = $('adminSearch');
+          if (inp) {
+            inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            inp.focus();
+          }
         }
       }
     });
@@ -1705,18 +1716,20 @@
       window.addEventListener(evtName, resetIdleTimer, { passive: true });
     });
 
-    // Main Tabs
+    // Top Navigation Smooth Section Links
     document.querySelectorAll('[data-main-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => switchMainTab(btn.getAttribute('data-main-tab')));
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchMainTab(btn.getAttribute('data-main-tab'));
+      });
     });
 
-    // Global Refresh
+    // Global Refresh (refreshes Analytics, Inquiries & Security Audit together)
     $('globalRefreshBtn').addEventListener('click', () => {
-      if (activeMainTab === 'analytics') loadAnalytics({ fresh: true });
-      else if (activeMainTab === 'inquiries') {
-        loadInquiries();
-        if (selectedId) loadDetail(selectedId, false);
-      } else loadSecurityAudit();
+      loadAnalytics({ fresh: true });
+      loadInquiries();
+      loadSecurityAudit();
+      if (selectedId) loadDetail(selectedId, false);
       toast('รีเฟรชข้อมูลล่าสุดแล้ว');
     });
 
