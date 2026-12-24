@@ -4939,3 +4939,205 @@ body.admin-page .visits-list::-webkit-scrollbar-thumb {
     margin-top: 32px;
   }
 }
+
+
+/* ==========================================================================
+   Admin Topbar, Operations Hero & Section Dividers (100% Exact Screenshot Match)
+   ========================================================================== */
+body.admin-page .site-header.admin-topbar {
+  height: 68px;
+  background: var(--bg-surface);
+  border-top: none;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-brand-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.admin-brand-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #0284C7;
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-brand-word {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0284C7;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="dark"] .admin-brand-word {
+  color: #38BDF8;
+}
+
+.admin-ops-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: #E6F4FE;
+  color: #0284C7;
+  border: 1px solid #C4E3FA;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .admin-ops-chip {
+  background: #12293F;
+  color: #7DD3FC;
+  border-color: #1E496E;
+}
+
+.admin-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+
+.admin-pill-btn:hover {
+  border-color: var(--border-accent);
+  color: #0284C7;
+  background: var(--bg-surface-alt);
+}
+
+.admin-logout-pill {
+  border: 1.5px solid #38BDF8;
+  color: #0284C7;
+}
+
+.admin-logout-pill:hover {
+  background: #EBF7FF;
+  border-color: #0284C7;
+}
+
+html[data-theme="dark"] .admin-logout-pill {
+  border-color: #2A6EA6;
+  color: #7DD3FC;
+}
+
+body.admin-page .theme-toggle.admin-theme-circle {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.admin-main {
+  padding: 26px 0 64px;
+  min-height: calc(100vh - 68px);
+}
+
+.ops-hero-wrap {
+  margin-bottom: 22px;
+}
+
+.ops-hero-wrap .dash-top-bar {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+body.admin-page .period-card-foot {
+  border-top: none;
+  padding-top: 4px;
+}
+
+body.admin-page .date-sep {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+body.admin-page .date-apply-btn {
+  min-height: 34px;
+  padding: 5px 13px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 700;
+}
+
+body.admin-page .date-apply-btn:hover {
+  background: var(--bg-surface-alt);
+  border-color: var(--border-subtle);
+}
+
+.admin-section-divider {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 42px 0 34px;
+}
+
+body.admin-page .admin-dash-section {
+  margin-top: 0;
+  padding-top: 0;
+  scroll-margin-top: 84px;
+}
+
+body.admin-page .admin-analytics-section {
+  scroll-margin-top: 84px;
+}
+
+@media (max-width: 768px) {
+  .admin-ops-chip {
+    display: none;
+  }
+  .admin-view-site-btn span {
+    display: none;
+  }
+  .admin-view-site-btn {
+    width: 40px;
+    padding: 0;
+  }
+  .admin-logout-pill {
+    padding: 0 12px;
+    font-size: 0.78rem;
+  }
+  .admin-main {
+    padding: 18px 0 48px;
+  }
+  .admin-section-divider {
+    margin: 30px 0 24px;
+  }
+}
