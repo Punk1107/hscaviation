@@ -45,6 +45,14 @@
   const detailCache = new Map();
 
   const $ = (id) => document.getElementById(id);
+  const setText = (id, val) => {
+    const el = $(id);
+    if (el) el.textContent = val;
+  };
+  const setHidden = (id, flag) => {
+    const el = $(id);
+    if (el) el.hidden = Boolean(flag);
+  };
 
   const STATUS_LABELS = {
     new: 'ใหม่ (New)',
@@ -334,7 +342,7 @@
       el.textContent = `▼ ${num}%`;
     } else {
       el.className = 'delta-pill flat';
-      el.textContent = '0%';
+      el.textContent = '• 0%';
     }
   }
 
@@ -714,12 +722,13 @@
 
   function renderLeadActions(leadActions) {
     const la = leadActions || { courseViews: 0, contactSubmits: 0, phoneCopies: 0, emailSocial: 0, topCourses: [] };
-    $('actCourseViews').textContent = la.courseViews || 0;
-    $('actContactSubmits').textContent = la.contactSubmits || 0;
-    $('actPhoneCopies').textContent = la.phoneCopies || 0;
-    $('actEmailSocial').textContent = la.emailSocial || 0;
+    setText('actCourseViews', la.courseViews || 0);
+    setText('actContactSubmits', la.contactSubmits || 0);
+    setText('actPhoneCopies', la.phoneCopies || 0);
+    setText('actEmailSocial', la.emailSocial || 0);
 
     const listEl = $('topCoursesList');
+    if (!listEl) return;
     const courses = la.topCourses || [];
     if (!courses.length) {
       listEl.innerHTML = '<div class="rt-empty-inline">ยังไม่มีการเปิดดูรายละเอียดหลักสูตรในช่วงเวลานี้</div>';
@@ -818,63 +827,75 @@
 
   function renderAnalytics(data) {
     latestAnalytics = data;
-    $('analyticsErrorBox').hidden = true;
+    setHidden('analyticsErrorBox', true);
 
     // Sync date inputs if not custom
-    if (data.filter?.from && !$('dateFromInput').value) $('dateFromInput').value = data.filter.from;
-    if (data.filter?.to && !$('dateToInput').value) $('dateToInput').value = data.filter.to;
-    if (data.filter?.range !== 'custom') {
-      $('dateFromInput').value = data.filter.from;
-      $('dateToInput').value = data.filter.to;
+    const df = $('dateFromInput');
+    const dt = $('dateToInput');
+    if (df && dt) {
+      if (data.filter?.from && !df.value) df.value = data.filter.from;
+      if (data.filter?.to && !dt.value) dt.value = data.filter.to;
+      if (data.filter?.range !== 'custom') {
+        df.value = data.filter.from;
+        dt.value = data.filter.to;
+      }
     }
 
-    $('peakHourPill').textContent = `ช่วงเวลาทอง (Peak): ${data.peakHour?.label || '-'}`;
+    setText('peakHourPill', `ช่วงเวลาทอง (Peak): ${data.peakHour?.label || '-'}`);
 
     // Row 1 Periods
-    const p = data.periods;
-    $('lblToday').textContent = p.today.label;
-    $('uvToday').textContent = p.today.uniqueVisitors.toLocaleString();
-    renderDeltaPill('deltaToday', p.today.deltaPercent);
-    $('sessToday').textContent = p.today.sessions.toLocaleString();
-    $('pvToday').textContent = p.today.pageViews.toLocaleString();
-
-    $('lblWeek').textContent = p.thisWeek.label;
-    $('uvWeek').textContent = p.thisWeek.uniqueVisitors.toLocaleString();
-    renderDeltaPill('deltaWeek', p.thisWeek.deltaPercent);
-    $('sessWeek').textContent = p.thisWeek.sessions.toLocaleString();
-    $('pvWeek').textContent = p.thisWeek.pageViews.toLocaleString();
-
-    $('lblMonth').textContent = p.thisMonth.label;
-    $('uvMonth').textContent = p.thisMonth.uniqueVisitors.toLocaleString();
-    renderDeltaPill('deltaMonth', p.thisMonth.deltaPercent);
-    $('sessMonth').textContent = p.thisMonth.sessions.toLocaleString();
-    $('pvMonth').textContent = p.thisMonth.pageViews.toLocaleString();
-
-    if ($('lblYear')) $('lblYear').textContent = p.thisYear.label;
-    if ($('uvYear')) $('uvYear').textContent = p.thisYear.uniqueVisitors.toLocaleString();
-    if ($('deltaYear')) renderDeltaPill('deltaYear', p.thisYear.deltaPercent);
-    if ($('sessYear')) $('sessYear').textContent = p.thisYear.sessions.toLocaleString();
-    if ($('pvYear')) $('pvYear').textContent = p.thisYear.pageViews.toLocaleString();
-
-    $('uvAll').textContent = p.allTime.uniqueVisitors.toLocaleString();
-    $('sessAll').textContent = p.allTime.sessions.toLocaleString();
-    $('pvAll').textContent = p.allTime.pageViews.toLocaleString();
+    const p = data.periods || {};
+    if (p.today) {
+      setText('lblToday', p.today.label);
+      setText('uvToday', (p.today.uniqueVisitors || 0).toLocaleString());
+      renderDeltaPill('deltaToday', p.today.deltaPercent);
+      setText('sessToday', (p.today.sessions || 0).toLocaleString());
+      setText('pvToday', (p.today.pageViews || 0).toLocaleString());
+    }
+    if (p.thisWeek) {
+      setText('lblWeek', p.thisWeek.label);
+      setText('uvWeek', (p.thisWeek.uniqueVisitors || 0).toLocaleString());
+      renderDeltaPill('deltaWeek', p.thisWeek.deltaPercent);
+      setText('sessWeek', (p.thisWeek.sessions || 0).toLocaleString());
+      setText('pvWeek', (p.thisWeek.pageViews || 0).toLocaleString());
+    }
+    if (p.thisMonth) {
+      setText('lblMonth', p.thisMonth.label);
+      setText('uvMonth', (p.thisMonth.uniqueVisitors || 0).toLocaleString());
+      renderDeltaPill('deltaMonth', p.thisMonth.deltaPercent);
+      setText('sessMonth', (p.thisMonth.sessions || 0).toLocaleString());
+      setText('pvMonth', (p.thisMonth.pageViews || 0).toLocaleString());
+    }
+    if (p.thisYear) {
+      setText('lblYear', p.thisYear.label);
+      setText('uvYear', (p.thisYear.uniqueVisitors || 0).toLocaleString());
+      renderDeltaPill('deltaYear', p.thisYear.deltaPercent);
+      setText('sessYear', (p.thisYear.sessions || 0).toLocaleString());
+      setText('pvYear', (p.thisYear.pageViews || 0).toLocaleString());
+    }
+    if (p.allTime) {
+      setText('uvAll', (p.allTime.uniqueVisitors || 0).toLocaleString());
+      setText('sessAll', (p.allTime.sessions || 0).toLocaleString());
+      setText('pvAll', (p.allTime.pageViews || 0).toLocaleString());
+    }
 
     // Row 2 Engagement
-    const e = data.engagement;
-    $('valAvgDwell').textContent = formatDuration(e.avgDwellSeconds);
-    $('valAvgScroll').textContent = `${e.avgScrollDepth}%`;
-    $('valBounceRate').textContent = `${e.bounceRate}%`;
-    $('valPagesPerSess').textContent = e.pagesPerSession;
-    $('valNewVsRet').textContent = `${e.newPercent}% ใหม่ · ${e.returningPercent}% ซ้ำ`;
-    $('barNew').style.width = `${e.newPercent}%`;
-    $('barRet').style.width = `${e.returningPercent}%`;
-    $('valPageSpeed').textContent = `${Number(e.avgLoadTimeSec || 0).toFixed(2)}s`;
-    $('valBotsToday').textContent = e.botsBlockedToday;
+    const e = data.engagement || {};
+    setText('valAvgDwell', formatDuration(e.avgDwellSeconds));
+    setText('valAvgScroll', `${e.avgScrollDepth || 0}%`);
+    setText('valBounceRate', `${e.bounceRate || 0}%`);
+    setText('valPagesPerSess', e.pagesPerSession || 0);
+    setText('valNewVsRet', `${e.newPercent || 0}% ใหม่ · ${e.returningPercent || 0}% ซ้ำ`);
+    if ($('barNew')) $('barNew').style.width = `${e.newPercent || 0}%`;
+    if ($('barRet')) $('barRet').style.width = `${e.returningPercent || 0}%`;
+    setText('valPageSpeed', `${Number(e.avgLoadTimeSec || 0).toFixed(2)}s`);
+    setText('valBotsToday', e.botsBlockedToday || 0);
 
     const jsErrEl = $('valJsErrors');
-    jsErrEl.textContent = `${e.jsErrorsToday} JS Errors`;
-    jsErrEl.className = `js-err-pill ${e.jsErrorsToday > 0 ? 'has-err' : ''}`;
+    if (jsErrEl) {
+      jsErrEl.textContent = `${e.jsErrorsToday || 0} JS Errors`;
+      jsErrEl.className = `js-err-pill ${e.jsErrorsToday > 0 ? 'has-err' : ''}`;
+    }
 
     // Row 3–6 Visualizations
     syncDrilldownBanner();
@@ -1012,10 +1033,10 @@
       const closedAndSpam = (data.counts?.closed ?? 0) + (data.counts?.spam ?? 0);
       const deletedCnt = data.counts?.deleted ?? 0;
 
-      $('cntAll').textContent = data.counts?.all ?? 0;
-      $('cntNew').textContent = newCnt;
-      $('cntReplied').textContent = data.counts?.replied ?? 0;
-      $('cntClosedSpam').textContent = closedAndSpam;
+      setText('cntAll', data.counts?.all ?? 0);
+      setText('cntNew', newCnt);
+      setText('cntReplied', data.counts?.replied ?? 0);
+      setText('cntClosedSpam', closedAndSpam);
 
       const delBadge = $('cntDeletedBadge');
       if (delBadge) {
@@ -1024,14 +1045,16 @@
       }
 
       const navBadge = $('navNewBadge');
-      navBadge.hidden = newCnt <= 0;
-      navBadge.textContent = String(newCnt);
+      if (navBadge) {
+        navBadge.hidden = newCnt <= 0;
+        navBadge.textContent = String(newCnt);
+      }
 
       const items = data.data || [];
       const pag = data.pagination || { total: items.length, page: 1, totalPages: 1 };
       currentPage = pag.page;
       totalPages = pag.totalPages;
-      $('adminListCount').textContent = `แสดง ${items.length} จากทั้งหมด ${pag.total} รายการ`;
+      setText('adminListCount', `แสดง ${items.length} จากทั้งหมด ${pag.total} รายการ`);
 
       const tbody = $('inquiryTableBody');
       if (!items.length) {
@@ -1493,24 +1516,23 @@
           : '<div class="sec-audit-empty">ยังไม่มีบันทึกเหตุการณ์ความปลอดภัย</div>';
       }
 
-      $('secUptime').textContent = formatUptime(system.uptimeSeconds);
-      $('secServerSub').textContent = 'Express + Brotli + Rate Limit';
+      setText('secUptime', formatUptime(system.uptimeSeconds));
+      setText('secServerSub', 'Express + Brotli + Rate Limit');
 
       const dbInfo = system.database || {};
-      $('secDbVal').textContent = dbInfo.connected ? `ออนไลน์ (${dbInfo.latencyMs || 0}ms)` : 'ไม่เชื่อมต่อ';
-      $('secDbSub').textContent = `Circuit: ${dbInfo.circuit?.state || 'CLOSED'} · ${dbInfo.version || dbInfo.message || ''}`;
+      setText('secDbVal', dbInfo.connected ? `ออนไลน์ (${dbInfo.latencyMs || 0}ms)` : 'ไม่เชื่อมต่อ');
+      setText('secDbSub', `Circuit: ${dbInfo.circuit?.state || 'CLOSED'} · ${dbInfo.version || dbInfo.message || ''}`);
 
       const q = system.emailQueue || {};
       const providerLabel = (system.emailProvider || 'smtp').toUpperCase();
-      $('secResendVal').textContent = system.resendConfigured
-        ? `พร้อมส่งอีเมล (${providerLabel})`
-        : 'ยังไม่ตั้งค่าระบบอีเมล';
-      $('secResendSub').textContent = `Queue: ${q.queued || 0} · Completed: ${q.completed || 0} · Failed: ${q.failed || 0}`;
+      setText('secResendVal', system.resendConfigured ? `พร้อมส่งอีเมล (${providerLabel})` : 'ยังไม่ตั้งค่าระบบอีเมล');
+      setText('secResendSub', `Queue: ${q.queued || 0} · Completed: ${q.completed || 0} · Failed: ${q.failed || 0}`);
 
-      $('secAuthVal').textContent = system.usingDefaultAdminKey ? 'ควรเปลี่ยนรหัสผ่าน' : 'ปลอดภัย';
-      $('secAuthSub').textContent = system.usingDefaultAdminKey
-        ? 'ADMIN_API_KEY ยังเป็นค่าเริ่มต้น'
-        : 'Constant-time Auth + Brute-force Guard';
+      setText('secAuthVal', system.usingDefaultAdminKey ? 'ควรเปลี่ยนรหัสผ่าน' : 'ปลอดภัย');
+      setText(
+        'secAuthSub',
+        system.usingDefaultAdminKey ? 'ADMIN_API_KEY ยังเป็นค่าเริ่มต้น' : 'Constant-time Auth + Brute-force Guard'
+      );
 
       // Email logs table
       const emailBody = $('secEmailLogsBody');
