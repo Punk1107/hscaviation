@@ -367,14 +367,15 @@
     container.querySelectorAll('[data-pt-idx]').forEach((dot) => {
       const idx = Number(dot.getAttribute('data-pt-idx'));
       const item = series[idx];
-      dot.addEventListener('mousemove', (evt) => {
-        showTooltip(
-          evt,
-          `<strong>${esc(item.label)}</strong><br/>` +
-            `Unique Visitors: <strong>${item.uniqueVisitors}</strong><br/>` +
-            `Sessions: <strong>${item.sessions}</strong><br/>` +
-            `Page Views: <strong>${item.pageViews}</strong>`
-        );
+      const html =
+        `<strong>${esc(item.label)}</strong><br/>` +
+        `Unique Visitors: <strong>${item.uniqueVisitors}</strong><br/>` +
+        `Sessions: <strong>${item.sessions}</strong><br/>` +
+        `Page Views: <strong>${item.pageViews}</strong>`;
+      dot.addEventListener('mousemove', (evt) => showTooltip(evt, html));
+      dot.addEventListener('click', (evt) => {
+        evt.stopPropagation();
+        showTooltip(evt, html);
       });
       dot.addEventListener('mouseleave', hideTooltip);
     });
@@ -448,12 +449,13 @@
       const h = Number(cell.getAttribute('data-hm-hour'));
       const v = Number(cell.getAttribute('data-hm-val'));
       const nextH = (h + 1) % 24;
-      cell.addEventListener('mousemove', (evt) => {
-        showTooltip(
-          evt,
-          `<strong>${esc(d)} เวลา ${String(h).padStart(2, '0')}:00–${String(nextH).padStart(2, '0')}:00 น.</strong><br/>` +
-            `การเข้าชม: <strong>${v} ครั้ง</strong>`
-        );
+      const html =
+        `<strong>${esc(d)} เวลา ${String(h).padStart(2, '0')}:00–${String(nextH).padStart(2, '0')}:00 น.</strong><br/>` +
+        `การเข้าชม: <strong>${v} ครั้ง</strong>`;
+      cell.addEventListener('mousemove', (evt) => showTooltip(evt, html));
+      cell.addEventListener('click', (evt) => {
+        evt.stopPropagation();
+        showTooltip(evt, html);
       });
       cell.addEventListener('mouseleave', hideTooltip);
     });
@@ -764,23 +766,23 @@
           const itemId = String(item.id);
           return `
           <tr class="${selectedId === itemId ? 'selected' : ''}" data-row-id="${esc(itemId)}">
-            <td><span class="ticket-tag">${esc(item.ticket_code)}</span></td>
-            <td>
+            <td data-label="Ticket"><span class="ticket-tag">${esc(item.ticket_code)}</span></td>
+            <td data-label="ผู้ติดต่อ">
               <div style="font-weight:700;">${esc(item.full_name)}</div>
               <div style="font-size:0.78rem; color:var(--text-muted);">${esc(item.organization || '-')}</div>
             </td>
-            <td>
-              <div style="font-size:0.84rem;">${esc(item.email)}</div>
+            <td data-label="ช่องทางติดต่อ">
+              <div style="font-size:0.84rem; word-break:break-all;">${esc(item.email)}</div>
               <div style="font-size:0.78rem; color:var(--text-muted);">${esc(item.phone)}</div>
             </td>
-            <td style="max-width:220px;">
+            <td data-label="บริการที่สนใจ" style="max-width:220px;">
               <div style="font-weight:600; font-size:0.84rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.topic)}</div>
               <div style="font-size:0.76rem; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.message_preview || '')}</div>
             </td>
-            <td><span class="badge-status ${esc(item.status)}">${esc(STATUS_LABELS[item.status] || item.status)}</span></td>
-            <td style="font-family:var(--font-mono); font-size:0.82rem;">${item.reply_count || 0} ครั้ง</td>
-            <td style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap;">${formatDate(item.created_at)}</td>
-            <td>
+            <td data-label="สถานะ"><span class="badge-status ${esc(item.status)}">${esc(STATUS_LABELS[item.status] || item.status)}</span></td>
+            <td data-label="ตอบกลับ" style="font-family:var(--font-mono); font-size:0.82rem;">${item.reply_count || 0} ครั้ง</td>
+            <td data-label="วันที่ส่ง" style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap;">${formatDate(item.created_at)}</td>
+            <td data-label="จัดการ">
               <button type="button" class="btn btn-secondary btn-sm" data-open-id="${esc(itemId)}">ดู / ตอบกลับ</button>
             </td>
           </tr>`;
@@ -1229,6 +1231,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('click', hideTooltip);
     checkLoginHealth();
 
     $('toggleKeyVisibility')?.addEventListener('click', () => {

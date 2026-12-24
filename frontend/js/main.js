@@ -96,6 +96,22 @@
     const iconClose =
       '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
+    if (!drawer.querySelector('.mobile-drawer-label')) {
+      const label = document.createElement('div');
+      label.className = 'mobile-drawer-label';
+      label.textContent = 'เมนูนำทาง';
+      drawer.prepend(label);
+    }
+
+    const drawerFooter = drawer.querySelector('.mobile-drawer-footer');
+    if (drawerFooter && !drawer.querySelector('.mobile-drawer-cta') && !/admin\.html/i.test(window.location.pathname)) {
+      const ctaWrap = document.createElement('div');
+      ctaWrap.className = 'mobile-drawer-cta';
+      ctaWrap.innerHTML =
+        '<a href="tel:0827961799" class="btn btn-amber">โทรด่วน</a><a href="contact.html" class="btn btn-primary">ติดต่อเรา</a>';
+      drawer.insertBefore(ctaWrap, drawerFooter);
+    }
+
     let backdrop = document.getElementById('drawerBackdrop');
     if (!backdrop) {
       backdrop = document.createElement('div');
@@ -153,7 +169,7 @@
           }
         });
       },
-      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
     );
     items.forEach((el) => observer.observe(el));
   }
@@ -161,10 +177,12 @@
   function initSideNavSpy() {
     const links = document.querySelectorAll('.side-nav-link[href^="#"]');
     if (!links.length) return;
+    const navList = document.querySelector('.side-nav-list');
     const sections = Array.from(links)
       .map((a) => document.querySelector(a.getAttribute('href')))
       .filter(Boolean);
 
+    let lastActiveId = null;
     let spyTicking = false;
     const runSpy = () => {
       spyTicking = false;
@@ -175,11 +193,15 @@
           currentId = sec.id;
         }
       });
+      if (currentId === lastActiveId) return;
+      lastActiveId = currentId;
+
       links.forEach((a) => {
         const active = a.getAttribute('href') === `#${currentId}`;
         a.classList.toggle('active', active);
-        if (active && window.innerWidth <= 1140) {
-          a.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        if (active && navList && window.innerWidth <= 1140) {
+          const targetLeft = Math.max(0, a.offsetLeft - (navList.clientWidth - a.offsetWidth) / 2);
+          navList.scrollTo({ left: targetLeft, behavior: 'smooth' });
         }
       });
     };
