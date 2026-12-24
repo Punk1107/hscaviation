@@ -572,6 +572,9 @@
           `<strong>ส่งข้อความเรียบร้อยแล้ว</strong> (รหัสอ้างอิง: <code>${ticket}</code>)<br />${emailNote}`
         );
         form.reset();
+        if (typeof window.hscTrackAction === 'function') {
+          window.hscTrackAction('contact_submit', payload.topic || 'Contact Form');
+        }
         if (topicPills.length) {
           selectTopicPill(topicPills[0].getAttribute('data-topic-value') || '');
         }
@@ -673,6 +676,14 @@
         }
       } catch {}
 
+      const urlParams = new URLSearchParams(window.location.search || '');
+      const utmSource = urlParams.get('utm_source') || sessionStorage.getItem('hsc-utm-source') || '';
+      const utmMedium = urlParams.get('utm_medium') || sessionStorage.getItem('hsc-utm-medium') || '';
+      const utmCampaign = urlParams.get('utm_campaign') || sessionStorage.getItem('hsc-utm-campaign') || '';
+      if (utmSource) sessionStorage.setItem('hsc-utm-source', utmSource);
+      if (utmMedium) sessionStorage.setItem('hsc-utm-medium', utmMedium);
+      if (utmCampaign) sessionStorage.setItem('hsc-utm-campaign', utmCampaign);
+
       sendPayload(
         {
           type: 'pageview',
@@ -685,11 +696,63 @@
           referrer: document.referrer || '',
           viewport_width: window.innerWidth || 0,
           load_time_ms: loadTimeMs,
+          utm_source: utmSource,
+          utm_medium: utmMedium,
+          utm_campaign: utmCampaign,
           webdriver: Boolean(navigator.webdriver),
         },
         false
       );
     }
+
+    function trackAction(actionType, actionLabel) {
+      sendPayload(
+        {
+          type: 'action',
+          visitor_id: visitorId,
+          session_id: sessionId,
+          action_type: actionType,
+          action_label: String(actionLabel || '').slice(0, 255),
+          page_path: pagePath,
+        },
+        true
+      );
+    }
+    window.hscTrackAction = trackAction;
+
+    // Auto-track lead & course interest clicks (tel, mailto, Facebook, LinkedIn, copy, course inquiry)
+    document.addEventListener('click', (e) => {
+      const target = e.target && e.target.closest ? e.target.closest('a, button, .course-card') : null;
+      if (!target) return;
+
+      if (target.matches('.course-inquire-link')) {
+        const card = target.closest('.course-card');
+        const title = card?.querySelector('.course-title')?.textContent?.trim() || 'Course Inquiry';
+        trackAction('course_view', title);
+        return;
+      }
+      if (target.matches('.course-card')) {
+        const title = target.querySelector('.course-title')?.textContent?.trim() || 'Course View';
+        trackAction('course_view', title);
+        return;
+      }
+      if (target.matches('[data-copy]')) {
+        trackAction('copy_action', target.getAttribute('data-copy') || 'copy');
+        return;
+      }
+      if (target.tagName === 'A') {
+        const href = (target.getAttribute('href') || '').trim();
+        if (href.startsWith('tel:')) {
+          trackAction('phone_click', href.replace('tel:', ''));
+        } else if (href.startsWith('mailto:')) {
+          trackAction('email_click', href.replace('mailto:', ''));
+        } else if (/facebook\.com/i.test(href)) {
+          trackAction('social_click', 'Facebook');
+        } else if (/linkedin\.com/i.test(href)) {
+          trackAction('social_click', 'LinkedIn');
+        }
+      }
+    });
 
     if (document.readyState === 'complete') {
       setTimeout(sendPageview, 60);

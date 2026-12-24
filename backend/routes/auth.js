@@ -8,6 +8,7 @@
 const express = require('express');
 const db = require('../config/db');
 const mailer = require('../config/mailer');
+const auditLog = require('../services/auditLog');
 const {
   requireAdmin,
   isAdminConfigured,
@@ -28,6 +29,14 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 router.post('/login', async (req, res) => {
   try {
     if (checkBruteForce(req)) {
+      auditLog.recordAuditEvent({
+        action: 'ACCOUNT_LOCKED',
+        severity: 'critical',
+        actorEmail: String(req.body?.email || '').trim().toLowerCase() || null,
+        targetType: 'auth',
+        summary: 'บัญชี/IP ถูกล็อกชั่วคราว 15 นาทีเนื่องจากพยายามเข้าสู่ระบบผิดเกินกำหนด',
+        req,
+      }).catch(() => {});
       return res.status(429).json({
         ok: false,
         code: 'TOO_MANY_AUTH_ATTEMPTS',
@@ -109,7 +118,17 @@ router.post('/login', async (req, res) => {
     }
 
     if (!authenticatedAdmin) {
-      recordAuthFailure(req);
+      const failState = recordAuthFailure(req);
+      auditLog.recordAuditEvent({
+        action: failState.locked ? 'ACCOUNT_LOCKED' : 'LOGIN_FAILED',
+        severity: failState.locked ? 'critical' : 'warning',
+        actorEmail: email,
+        targetType: 'auth',
+        summary: failState.locked
+          ? `พยายามเข้าสู่ระบบผิดครบ ${failState.attempts} ครั้ง — ล็อกอัตโนมัติ 15 นาที`
+          : `เข้าสู่ระบบไม่สำเร็จ (${email}) ครั้งที่ ${failState.attempts}`,
+        req,
+      }).catch(() => {});
       return res.status(401).json({
         ok: false,
         code: 'INVALID_CREDENTIALS',
@@ -119,6 +138,15 @@ router.post('/login', async (req, res) => {
 
     clearAuthFailures(req);
     const { token, expiresInSeconds } = createSessionToken(authenticatedAdmin);
+
+    auditLog.recordAuditEvent({
+      action: 'LOGIN_SUCCESS',
+      severity: 'info',
+      actorEmail: authenticatedAdmin.email,
+      targetType: 'auth',
+      summary: `เข้าสู่ระบบหลังบ้านสำเร็จ (${authenticatedAdmin.name})`,
+      req,
+    }).catch(() => {});
 
     return res.json({
       ok: true,
@@ -142,6 +170,39 @@ router.get('/me', requireAdmin, async (req, res) => {
     emailProvider: mailer.getEmailProvider(),
     resendConfigured: mailer.isEmailConfigured(),
   });
+});
+
+router.post('/logout', requireAdmin, async (req, res) => {
+  const reason = String(req.body?.reason || '').trim();
+  const isIdle = reason === 'inactivity_timeout';
+  await auditLog.recordAuditEvent({
+    action: isIdle ? 'AUTO_LOGOUT_IDLE' : 'LOGOUT',
+    severity: 'info',
+    actorEmail: req.admin?.email || null,
+    targetType: 'session',
+    summary: isIdle
+      ? 'ออกจากระบบอัตโนมัติเนื่องจากไม่มีการใช้งานเกิน 30 นาที'
+      : 'ผู้ดูแลระบบกดออกจากระบบ',
+    req,
+  });
+  return res.json({ ok: true, message: 'ออกจากระบบเรียบร้อยแล้ว' });
+});
+
+router.post('/logout-all', requireAdmin, async (req, res) => {
+  try {
+    const revokedBefore = await auditLog.revokeAllSessions({
+      actorEmail: req.admin?.email || null,
+      req,
+    });
+    return res.json({
+      ok: true,
+      revokedBefore,
+      message: 'ออกจากระบบทุกอุปกรณ์เรียบร้อยแล้ว เซสชันเก่าทั้งหมดถูกยกเลิกทันที',
+    });
+  } catch (err) {
+    console.error(`[${req.requestId || '-'}] POST /api/auth/logout-all error:`, err.message);
+    return res.status(500).json({ ok: false, error: 'ไม่สามารถยกเลิกเซสชันทั้งหมดได้ในขณะนี้' });
+  }
 });
 
 module.exports = router;

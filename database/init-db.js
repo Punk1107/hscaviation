@@ -85,6 +85,30 @@ async function initDatabase() {
       }
     }
 
+    // Safe idempotent column migrations for existing databases
+    const [cols] = await connection.query("SHOW COLUMNS FROM `inquiries` LIKE 'deleted_at'");
+    if (cols.length === 0) {
+      await connection.query('ALTER TABLE `inquiries` ADD COLUMN `deleted_at` TIMESTAMP NULL DEFAULT NULL AFTER `source_ip`');
+      await connection.query('ALTER TABLE `inquiries` ADD INDEX `idx_inquiries_deleted_created` (`deleted_at`, `created_at`)').catch(() => {});
+      console.log('   ↳ Migrated: added inquiries.deleted_at column for Trash/Restore');
+    }
+
+    const [statusCols] = await connection.query("SHOW COLUMNS FROM `inquiries` LIKE 'status'");
+    if (statusCols.length > 0 && !String(statusCols[0].Type || '').includes("'spam'")) {
+      await connection.query(
+        "ALTER TABLE `inquiries` MODIFY COLUMN `status` ENUM('new', 'in_progress', 'replied', 'closed', 'spam') NOT NULL DEFAULT 'new'"
+      );
+      console.log("   ↳ Migrated: added 'spam' value to inquiries.status ENUM");
+    }
+
+    const [utmCols] = await connection.query("SHOW COLUMNS FROM `analytics_events` LIKE 'utm_source'");
+    if (utmCols.length === 0) {
+      await connection.query('ALTER TABLE `analytics_events` ADD COLUMN `utm_source` VARCHAR(100) DEFAULT NULL AFTER `scroll_depth`');
+      await connection.query('ALTER TABLE `analytics_events` ADD COLUMN `utm_medium` VARCHAR(100) DEFAULT NULL AFTER `utm_source`');
+      await connection.query('ALTER TABLE `analytics_events` ADD COLUMN `utm_campaign` VARCHAR(150) DEFAULT NULL AFTER `utm_medium`');
+      console.log('   ↳ Migrated: added utm_source/utm_medium/utm_campaign columns to analytics_events');
+    }
+
     const [tables] = await connection.query('SHOW TABLES');
     const tableNames = tables.map((row) => Object.values(row)[0]);
     console.log(`✅ Database "${database}" initialized successfully!`);
