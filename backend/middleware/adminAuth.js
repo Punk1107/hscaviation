@@ -7,6 +7,7 @@
  */
 
 const crypto = require('crypto');
+const auditLog = require('../services/auditLog');
 let bcrypt = null;
 try {
   bcrypt = require('bcryptjs');
@@ -123,7 +124,7 @@ function verifyPassword(password, storedHash) {
 
 // HMAC-SHA256 Signed Session Token (JWT-like: base64url(payload).base64url(sig))
 function createSessionToken({ email, name = 'HSC Admin', role = 'superadmin' }) {
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowSec = Math.max(Math.floor(Date.now() / 1000), auditLog.getRevokedBeforeSync());
   const payload = {
     sub: String(email || '').toLowerCase(),
     name: String(name || 'HSC Admin'),
@@ -143,7 +144,7 @@ function createSessionToken({ email, name = 'HSC Admin', role = 'superadmin' }) 
   };
 }
 
-function verifySessionToken(token) {
+function verifySessionToken(token, revokedBeforeSec = auditLog.getRevokedBeforeSync()) {
   const raw = String(token || '').trim();
   const dotIdx = raw.indexOf('.');
   if (dotIdx <= 0 || dotIdx === raw.length - 1) return null;
@@ -161,6 +162,9 @@ function verifySessionToken(token) {
     const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
     if (!payload || !payload.sub || !payload.exp) return null;
     if (Math.floor(Date.now() / 1000) >= Number(payload.exp)) return null;
+    if (revokedBeforeSec > 0 && Number(payload.iat || 0) < revokedBeforeSec) {
+      return { revoked: true };
+    }
     return payload;
   } catch {
     return null;
@@ -185,6 +189,10 @@ function recordAuthFailure(req) {
   }
   recentFails.push(now);
   failedAttempts.set(ip, recentFails);
+  return {
+    attempts: recentFails.length,
+    locked: recentFails.length >= MAX_FAILED_ATTEMPTS,
+  };
 }
 
 function clearAuthFailures(req) {
@@ -192,7 +200,7 @@ function clearAuthFailures(req) {
   if (failedAttempts.has(ip)) failedAttempts.delete(ip);
 }
 
-function requireAdmin(req, res, next) {
+async function requireAdmin(req, res, next) {
   if (!isAdminConfigured()) {
     return res.status(503).json({
       ok: false,
@@ -222,8 +230,16 @@ function requireAdmin(req, res, next) {
     });
   }
 
-  // 1. Check signed session token first
-  const session = verifySessionToken(provided);
+  // 1. Check signed session token first (including global revocation timestamp)
+  const revokedBefore = await auditLog.getSessionsRevokedBefore();
+  const session = verifySessionToken(provided, revokedBefore);
+  if (session && session.revoked) {
+    return res.status(401).json({
+      ok: false,
+      code: 'SESSION_REVOKED',
+      error: 'เซสชันถูกยกเลิกจากการออกจากระบบทุกเครื่อง กรุณาเข้าสู่ระบบใหม่',
+    });
+  }
   if (session) {
     clearAuthFailures(req);
     req.admin = { email: session.sub, name: session.name, role: session.role };

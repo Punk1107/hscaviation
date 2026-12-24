@@ -14,13 +14,15 @@ const express = require('express');
 const db = require('../config/db');
 const mailer = require('../config/mailer');
 const emailQueue = require('../services/emailQueue');
+const auditLog = require('../services/auditLog');
 const { requireAdmin } = require('../middleware/adminAuth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
 const inquiryLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 10 });
 
-const VALID_STATUSES = new Set(['new', 'in_progress', 'replied', 'closed']);
+const VALID_STATUSES = new Set(['new', 'in_progress', 'replied', 'closed', 'spam']);
+const VALID_FILTER_STATUSES = new Set(['all', 'new', 'in_progress', 'replied', 'closed', 'spam', 'deleted']);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_REGEX = /^[0-9+\-().\s]{6,50}$/;
 const UINT64_ID_REGEX = /^[1-9]\d{0,19}$/;
@@ -64,8 +66,19 @@ async function getStatusCounts() {
   if (countsCache.value && now < countsCache.expiresAt) {
     return countsCache.value;
   }
-  const countRows = await db.query('SELECT status, COUNT(*) AS total FROM inquiries GROUP BY status');
-  const counts = { all: 0, new: 0, in_progress: 0, replied: 0, closed: 0 };
+  const [countRows, trashRows] = await Promise.all([
+    db.query('SELECT status, COUNT(*) AS total FROM inquiries WHERE deleted_at IS NULL GROUP BY status'),
+    db.query('SELECT COUNT(*) AS total FROM inquiries WHERE deleted_at IS NOT NULL').catch(() => [{ total: 0 }]),
+  ]);
+  const counts = {
+    all: 0,
+    new: 0,
+    in_progress: 0,
+    replied: 0,
+    closed: 0,
+    spam: 0,
+    deleted: Number(trashRows?.[0]?.total) || 0,
+  };
   countRows.forEach((row) => {
     const n = Number(row.total) || 0;
     if (Object.prototype.hasOwnProperty.call(counts, row.status)) {
@@ -379,7 +392,7 @@ router.get('/', requireAdmin, async (req, res) => {
 
   try {
     const rawStatus = String(req.query.status || 'all').trim();
-    if (rawStatus !== 'all' && !VALID_STATUSES.has(rawStatus)) {
+    if (!VALID_FILTER_STATUSES.has(rawStatus)) {
       return res.status(400).json({
         ok: false,
         code: 'INVALID_STATUS',
@@ -395,9 +408,14 @@ router.get('/', requireAdmin, async (req, res) => {
     const whereClauses = [];
     const params = [];
 
-    if (rawStatus !== 'all') {
-      whereClauses.push('i.status = ?');
-      params.push(rawStatus);
+    if (rawStatus === 'deleted') {
+      whereClauses.push('i.deleted_at IS NOT NULL');
+    } else {
+      whereClauses.push('i.deleted_at IS NULL');
+      if (rawStatus !== 'all') {
+        whereClauses.push('i.status = ?');
+        params.push(rawStatus);
+      }
     }
 
     if (search) {
@@ -415,7 +433,7 @@ router.get('/', requireAdmin, async (req, res) => {
       db.query(
         `SELECT
            i.id, i.ticket_code, i.full_name, i.organization, i.email, i.phone,
-           i.topic, LEFT(i.message, 200) AS message_preview, i.status, i.created_at, i.updated_at
+           i.topic, LEFT(i.message, 200) AS message_preview, i.status, i.deleted_at, i.created_at, i.updated_at
          FROM inquiries i
          ${whereSql}
          ORDER BY i.created_at DESC
@@ -522,7 +540,7 @@ router.patch('/:id/status', requireAdmin, async (req, res) => {
       return res.status(400).json({
         ok: false,
         code: 'INVALID_STATUS',
-        error: 'สถานะต้องเป็น new, in_progress, replied หรือ closed เท่านั้น',
+        error: 'สถานะต้องเป็น new, in_progress, replied, closed หรือ spam เท่านั้น',
       });
     }
 
@@ -531,6 +549,16 @@ router.patch('/:id/status', requireAdmin, async (req, res) => {
       return res.status(404).json({ ok: false, code: 'NOT_FOUND', error: 'ไม่พบข้อมูลรายการติดต่อนี้' });
     }
     invalidateCountsCache();
+
+    auditLog.recordAuditEvent({
+      action: status === 'spam' ? 'INQUIRY_SPAM' : 'INQUIRY_STATUS_CHANGED',
+      severity: status === 'spam' ? 'warning' : 'info',
+      actorEmail: req.admin?.email || null,
+      targetType: 'inquiry',
+      targetId: id,
+      summary: `เปลี่ยนสถานะข้อความ #${id} เป็น "${status}"`,
+      req,
+    }).catch(() => {});
 
     return res.json({ ok: true, data: { id, status } });
   } catch (err) {
@@ -617,6 +645,16 @@ router.post('/:id/reply', requireAdmin, async (req, res) => {
       return String(replyInsert.insertId);
     });
     invalidateCountsCache();
+
+    auditLog.recordAuditEvent({
+      action: 'INQUIRY_REPLIED',
+      severity: 'info',
+      actorEmail: req.admin?.email || null,
+      targetType: 'inquiry',
+      targetId: id,
+      summary: `ส่งอีเมลตอบกลับ ${inquiry.ticket_code} ถึง ${inquiry.email} (สถานะ: ${mailResult.status})`,
+      req,
+    }).catch(() => {});
 
     const isFailed = mailResult.status === 'failed';
     return res.status(isFailed ? 502 : 201).json({
@@ -731,7 +769,76 @@ router.post('/:id/replies/:replyId/resend', requireAdmin, async (req, res) => {
 });
 
 // ============================================================================
-// ADMIN: Delete Inquiry (Cascades replies via FK)
+// ADMIN: Soft-Delete Inquiry (Move to Trash) & Restore from Trash
+// ============================================================================
+router.patch('/:id/trash', requireAdmin, async (req, res) => {
+  if (!ensureDbReady(res)) return;
+
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ ok: false, code: 'INVALID_ID', error: 'รหัสรายการไม่ถูกต้อง' });
+    }
+
+    const result = await db.query('UPDATE inquiries SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ ok: false, code: 'NOT_FOUND', error: 'ไม่พบข้อมูลรายการติดต่อนี้หรืออยู่ในถังขยะแล้ว' });
+    }
+    invalidateCountsCache();
+
+    auditLog.recordAuditEvent({
+      action: 'INQUIRY_TRASHED',
+      severity: 'warning',
+      actorEmail: req.admin?.email || null,
+      targetType: 'inquiry',
+      targetId: id,
+      summary: `ย้ายข้อความติดต่อ #${id} ลงถังขยะ`,
+      req,
+    }).catch(() => {});
+
+    return res.json({ ok: true, message: 'ย้ายรายการลงถังขยะเรียบร้อยแล้ว', data: { id } });
+  } catch (err) {
+    console.error(`[${req.requestId || '-'}] PATCH /api/inquiries/:id/trash error:`, err.code || '', err.message);
+    const mapped = mapDbError(err, 'ไม่สามารถย้ายรายการลงถังขยะได้');
+    return res.status(mapped.status).json({ ok: false, code: mapped.code, error: mapped.error });
+  }
+});
+
+router.patch('/:id/restore', requireAdmin, async (req, res) => {
+  if (!ensureDbReady(res)) return;
+
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ ok: false, code: 'INVALID_ID', error: 'รหัสรายการไม่ถูกต้อง' });
+    }
+
+    const result = await db.query('UPDATE inquiries SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ ok: false, code: 'NOT_FOUND', error: 'ไม่พบรายการในถังขยะ' });
+    }
+    invalidateCountsCache();
+
+    auditLog.recordAuditEvent({
+      action: 'INQUIRY_RESTORED',
+      severity: 'info',
+      actorEmail: req.admin?.email || null,
+      targetType: 'inquiry',
+      targetId: id,
+      summary: `กู้คืนข้อความติดต่อ #${id} ออกจากถังขยะ`,
+      req,
+    }).catch(() => {});
+
+    return res.json({ ok: true, message: 'กู้คืนรายการออกจากถังขยะเรียบร้อยแล้ว', data: { id } });
+  } catch (err) {
+    console.error(`[${req.requestId || '-'}] PATCH /api/inquiries/:id/restore error:`, err.code || '', err.message);
+    const mapped = mapDbError(err, 'ไม่สามารถกู้คืนรายการได้');
+    return res.status(mapped.status).json({ ok: false, code: mapped.code, error: mapped.error });
+  }
+});
+
+// ============================================================================
+// ADMIN: Permanently Delete Inquiry (Cascades replies via FK)
 // ============================================================================
 router.delete('/:id', requireAdmin, async (req, res) => {
   if (!ensureDbReady(res)) return;
@@ -748,7 +855,17 @@ router.delete('/:id', requireAdmin, async (req, res) => {
     }
     invalidateCountsCache();
 
-    return res.json({ ok: true, message: 'ลบรายการติดต่อเรียบร้อยแล้ว', data: { id } });
+    auditLog.recordAuditEvent({
+      action: 'INQUIRY_DELETED',
+      severity: 'warning',
+      actorEmail: req.admin?.email || null,
+      targetType: 'inquiry',
+      targetId: id,
+      summary: `ลบข้อความติดต่อ #${id} ออกจากฐานข้อมูลอย่างถาวร`,
+      req,
+    }).catch(() => {});
+
+    return res.json({ ok: true, message: 'ลบรายการติดต่ออย่างถาวรเรียบร้อยแล้ว', data: { id } });
   } catch (err) {
     console.error(`[${req.requestId || '-'}] DELETE /api/inquiries/:id error:`, err.code || '', err.message);
     const mapped = mapDbError(err, 'ไม่สามารถลบรายการติดต่อได้');

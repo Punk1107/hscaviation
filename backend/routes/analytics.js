@@ -16,6 +16,7 @@ const express = require('express');
 const db = require('../config/db');
 const mailer = require('../config/mailer');
 const emailQueue = require('../services/emailQueue');
+const auditLog = require('../services/auditLog');
 const { requireAdmin, isDefaultAdminKey } = require('../middleware/adminAuth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 
@@ -31,6 +32,7 @@ const BOT_UA_REGEX =
   /(bot|crawler|spider|slurp|bingpreview|facebookexternalhit|whatsapp|telegrambot|discordbot|curl|wget|python-requests|httpclient|axios|go-http-client|headlesschrome|puppeteer|playwright|lighthouse|ahrefs|semrush|mj12bot|dotbot|bytespider|gptbot|claudebot|scrapy|phantomjs)/i;
 
 const VALID_DEVICES = new Set(['desktop', 'mobile', 'tablet']);
+const VALID_ACTIONS = new Set(['course_view', 'contact_submit', 'phone_click', 'email_click', 'social_click', 'copy_action']);
 const HASH_SALT = process.env.ADMIN_API_KEY || 'hsc-aviation-pdpa-salt-2026';
 
 // Short-TTL overview cache (5s) for smooth 10-second live polling without hammering TiDB
@@ -57,12 +59,13 @@ function detectDevice(ua, viewportWidth) {
 
 function detectBrowser(ua) {
   const s = String(ua || '');
+  if (/LINE\//i.test(s)) return 'LINE In-App';
+  if (/FBAN|FBAV|FB_IAB/i.test(s)) return 'Facebook In-App';
   if (/Edg\//i.test(s)) return 'Edge';
   if (/OPR\/|Opera/i.test(s)) return 'Opera';
   if (/Chrome\//i.test(s) && !/Chromium/i.test(s)) return 'Chrome';
   if (/Safari\//i.test(s) && !/Chrome\//i.test(s)) return 'Safari';
   if (/Firefox\//i.test(s)) return 'Firefox';
-  if (/LINE\//i.test(s)) return 'LINE In-App';
   return 'Other';
 }
 
@@ -297,6 +300,25 @@ router.post('/collect', collectLimiter, async (req, res) => {
       return res.status(202).json({ ok: true });
     }
 
+    // Handle Lead / Course Action Event
+    if (type === 'action') {
+      const actionType = String(body.action_type || '').trim();
+      if (!VALID_ACTIONS.has(actionType)) {
+        return res.status(202).json({ ok: true, recorded: false });
+      }
+      const rawVisitor = String(body.visitor_id || `${ip}:${ua}`).trim();
+      const visitorHash = sha256(rawVisitor);
+      const sessionId = String(body.session_id || crypto.randomUUID()).trim().slice(0, 64);
+      const actionLabel = String(body.action_label || '').trim().slice(0, 255) || null;
+      await db.query(
+        `INSERT INTO analytics_actions (visitor_hash, session_id, action_type, action_label, page_path)
+         VALUES (?, ?, ?, ?, ?)`,
+        [visitorHash, sessionId, actionType, actionLabel, pagePath]
+      ).catch(() => {});
+      invalidateOverviewCache();
+      return res.status(202).json({ ok: true, recorded: true });
+    }
+
     // Handle Engagement Update (dwell_seconds & scroll_depth via sendBeacon on unload)
     if (type === 'engage') {
       const eventId = String(body.event_id || '').trim().slice(0, 64);
@@ -330,11 +352,14 @@ router.post('/collect', collectLimiter, async (req, res) => {
     const osName = detectOS(ua);
     const rawLoad = Math.round(Number(body.load_time_ms) || 0);
     const loadTimeMs = rawLoad > 0 && rawLoad <= 60000 ? rawLoad : null;
+    const utmSource = String(body.utm_source || '').trim().slice(0, 100) || null;
+    const utmMedium = String(body.utm_medium || '').trim().slice(0, 100) || null;
+    const utmCampaign = String(body.utm_campaign || '').trim().slice(0, 150) || null;
 
     await db.query(
       `INSERT IGNORE INTO analytics_events
-        (event_id, visitor_hash, session_id, is_returning, page_path, page_title, referrer, device_type, browser, os_name, viewport_width, load_time_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (event_id, visitor_hash, session_id, is_returning, page_path, page_title, referrer, device_type, browser, os_name, viewport_width, load_time_ms, utm_source, utm_medium, utm_campaign)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         eventId,
         visitorHash,
@@ -348,6 +373,9 @@ router.post('/collect', collectLimiter, async (req, res) => {
         osName,
         viewportWidth,
         loadTimeMs,
+        utmSource,
+        utmMedium,
+        utmCampaign,
       ]
     );
     invalidateOverviewCache();
@@ -364,13 +392,16 @@ router.post('/collect', collectLimiter, async (req, res) => {
 // ============================================================================
 // Helper: Build Complete Analytics Overview Payload
 // ============================================================================
-async function computeOverview({ rangeQuery, deviceFilter }) {
+async function computeOverview({ rangeQuery, deviceFilter, pageFilter = '' }) {
   const now = new Date();
   const bounds = getPeriodBounds(now);
   const windowInfo = resolveRangeWindow(rangeQuery, now);
 
+  const cleanPageFilter = pageFilter ? normalizePagePath(pageFilter) : '';
   const deviceWhere = deviceFilter !== 'all' ? ' AND device_type = ?' : '';
   const deviceParam = deviceFilter !== 'all' ? [deviceFilter] : [];
+  const pageWhere = cleanPageFilter ? ' AND page_path = ?' : '';
+  const pageParam = cleanPageFilter ? [cleanPageFilter] : [];
 
   async function periodMetrics(start, end) {
     const sql = start
@@ -379,14 +410,16 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
            COUNT(DISTINCT session_id) AS sessions,
            COUNT(*) AS pageviews
          FROM analytics_events
-         WHERE created_at >= ? AND created_at < ?${deviceWhere}`
+         WHERE created_at >= ? AND created_at < ?${deviceWhere}${pageWhere}`
       : `SELECT
            COUNT(DISTINCT visitor_hash) AS uv,
            COUNT(DISTINCT session_id) AS sessions,
            COUNT(*) AS pageviews
          FROM analytics_events
-         WHERE 1=1${deviceWhere}`;
-    const params = start ? [toMysqlUtc(start), toMysqlUtc(end), ...deviceParam] : [...deviceParam];
+         WHERE 1=1${deviceWhere}${pageWhere}`;
+    const params = start
+      ? [toMysqlUtc(start), toMysqlUtc(end), ...deviceParam, ...pageParam]
+      : [...deviceParam, ...pageParam];
     const rows = await db.query(sql, params);
     const r = rows[0] || {};
     return {
@@ -396,7 +429,7 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     };
   }
 
-  // Run all period KPIs + range events + bot/error counts in parallel!
+  // Run all period KPIs + range events + actions + inquiries + bot/error counts in parallel!
   const [
     todayCur,
     todayPrev,
@@ -411,6 +444,8 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     realtimeEvents,
     botTodayRows,
     jsErrTodayRows,
+    rangeActions,
+    rangeInquiriesRows,
   ] = await Promise.all([
     periodMetrics(bounds.today.start, bounds.today.end),
     periodMetrics(bounds.today.prevStart, bounds.today.prevEnd),
@@ -423,21 +458,22 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     periodMetrics(null, null),
     db.query(
       `SELECT visitor_hash, session_id, is_returning, page_path, page_title, referrer,
-              device_type, browser, os_name, load_time_ms, dwell_seconds, scroll_depth, created_at
+              device_type, browser, os_name, load_time_ms, dwell_seconds, scroll_depth,
+              utm_source, utm_medium, utm_campaign, created_at
        FROM analytics_events
-       WHERE created_at >= ? AND created_at < ?${deviceWhere}
+       WHERE created_at >= ? AND created_at < ?${deviceWhere}${pageWhere}
        ORDER BY created_at DESC
        LIMIT 15000`,
-      [toMysqlUtc(windowInfo.start), toMysqlUtc(windowInfo.end), ...deviceParam]
+      [toMysqlUtc(windowInfo.start), toMysqlUtc(windowInfo.end), ...deviceParam, ...pageParam]
     ),
     db.query(
       `SELECT event_id, visitor_hash, session_id, is_returning, page_path, page_title, referrer,
               device_type, browser, os_name, dwell_seconds, scroll_depth, load_time_ms, created_at
        FROM analytics_events
-       WHERE 1=1${deviceWhere}
+       WHERE 1=1${deviceWhere}${pageWhere}
        ORDER BY created_at DESC
-       LIMIT 25`,
-      [...deviceParam]
+       LIMIT 120`,
+      [...deviceParam, ...pageParam]
     ),
     db.query('SELECT COUNT(*) AS total FROM analytics_bot_events WHERE created_at >= ?', [
       toMysqlUtc(bounds.today.start),
@@ -445,15 +481,38 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     db.query('SELECT COUNT(*) AS total FROM analytics_js_errors WHERE created_at >= ?', [
       toMysqlUtc(bounds.today.start),
     ]),
+    db.query(
+      `SELECT visitor_hash, session_id, action_type, action_label, page_path, created_at
+       FROM analytics_actions
+       WHERE created_at >= ? AND created_at < ?
+       ORDER BY created_at DESC
+       LIMIT 5000`,
+      [toMysqlUtc(windowInfo.start), toMysqlUtc(windowInfo.end)]
+    ).catch(() => []),
+    db.query(
+      `SELECT COUNT(*) AS total
+       FROM inquiries
+       WHERE created_at >= ? AND created_at < ? AND deleted_at IS NULL`,
+      [toMysqlUtc(windowInfo.start), toMysqlUtc(windowInfo.end)]
+    ).catch(() => [{ total: 0 }]),
   ]);
 
-  // --- Aggregate Engagement, Time Series, Top Pages, Heatmap, Devices ---
+  // --- Aggregate Engagement, Time Series, Top/Landing/Exit Pages, Heatmap, Devices, OS, UTM, Funnel ---
   const sessionPageCount = new Map();
   const sessionReturning = new Map();
+  const sessionEventsMap = new Map();
   const pageMap = new Map();
   const deviceMap = { desktop: 0, mobile: 0, tablet: 0 };
   const browserMap = new Map();
-  const referrerMap = new Map();
+  const osMap = new Map();
+  const referrerSessionMap = new Map();
+  const utmMap = new Map();
+
+  // Funnel visitor sets
+  const allVisitorsSet = new Set();
+  const exploredVisitorsSet = new Set();
+  const highIntentVisitorsSet = new Set();
+  const contactSubmittedVisitorsSet = new Set();
 
   // 7 days (Mon=0..Sun=6) x 24 hours heatmap
   const heatmap = Array.from({ length: 7 }, () => Array(24).fill(0));
@@ -481,13 +540,16 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
   } else {
     const totalDays = Math.min(120, Math.max(1, Math.round((windowInfo.end - windowInfo.start) / 86400000)));
     const startP = toBkkParts(windowInfo.start);
+    const useWeekdayPrefix = totalDays <= 14;
     for (let i = 0; i < totalDays; i++) {
       const d = bkkMidnightUtc(startP.year, startP.month, startP.day + i);
       const bp = toBkkParts(d);
       const key = formatBkkYmd(bp.year, bp.month, bp.day);
       seriesBuckets.set(key, {
         key,
-        label: formatThaiShortDate(bp.year, bp.month, bp.day),
+        label: useWeekdayPrefix
+          ? `${TH_DAYS_MON_FIRST[bp.monDayIdx]} ${bp.day}`
+          : formatThaiShortDate(bp.year, bp.month, bp.day),
         uv: new Set(),
         sessions: new Set(),
         pageViews: 0,
@@ -524,10 +586,27 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     bucket.sessions.add(ev.session_id);
     bucket.pageViews += 1;
 
-    // Session metrics
+    // Session metrics & journey grouping
     sessionPageCount.set(ev.session_id, (sessionPageCount.get(ev.session_id) || 0) + 1);
     if (!sessionReturning.has(ev.session_id)) {
       sessionReturning.set(ev.session_id, Boolean(ev.is_returning));
+    }
+    let sEvs = sessionEventsMap.get(ev.session_id);
+    if (!sEvs) {
+      sEvs = [];
+      sessionEventsMap.set(ev.session_id, sEvs);
+    }
+    sEvs.push(ev);
+
+    // Funnel tracking from page visits
+    const pKey = ev.page_path || '/';
+    allVisitorsSet.add(ev.visitor_hash);
+    if (/^\/(consultancy|compliance|training|clients)/i.test(pKey)) {
+      exploredVisitorsSet.add(ev.visitor_hash);
+    }
+    if (/^\/(training|contact)/i.test(pKey)) {
+      exploredVisitorsSet.add(ev.visitor_hash);
+      highIntentVisitorsSet.add(ev.visitor_hash);
     }
 
     // Engagement sums
@@ -539,7 +618,6 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     }
 
     // Top pages
-    const pKey = ev.page_path || '/';
     let pEntry = pageMap.get(pKey);
     if (!pEntry) {
       pEntry = {
@@ -558,15 +636,104 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     pEntry.scrollSum += Number(ev.scroll_depth) || 0;
     if (ev.page_title && pEntry.page_title === pKey) pEntry.page_title = ev.page_title;
 
-    // Device / Browser / Referrer
+    // Device / Browser / OS / Referrer / UTM
     if (Object.prototype.hasOwnProperty.call(deviceMap, ev.device_type)) {
       deviceMap[ev.device_type] += 1;
     }
     const br = ev.browser || 'Other';
     browserMap.set(br, (browserMap.get(br) || 0) + 1);
+    const os = ev.os_name || 'Other';
+    osMap.set(os, (osMap.get(os) || 0) + 1);
+
     const rf = ev.referrer || 'Direct';
-    referrerMap.set(rf, (referrerMap.get(rf) || 0) + 1);
+    if (!referrerSessionMap.has(rf)) referrerSessionMap.set(rf, new Set());
+    referrerSessionMap.get(rf).add(ev.session_id);
+
+    if (ev.utm_source || ev.utm_medium || ev.utm_campaign) {
+      const utmKey = [ev.utm_source || '(direct)', ev.utm_medium || '-', ev.utm_campaign || '-'].join(' / ');
+      if (!utmMap.has(utmKey)) {
+        utmMap.set(utmKey, {
+          label: utmKey,
+          source: ev.utm_source || '(direct)',
+          medium: ev.utm_medium || '-',
+          campaign: ev.utm_campaign || '-',
+          sessions: new Set(),
+          pageViews: 0,
+        });
+      }
+      const u = utmMap.get(utmKey);
+      u.sessions.add(ev.session_id);
+      u.pageViews += 1;
+    }
   }
+
+  // Landing & Exit pages computed from chronological order per session
+  const landingMap = new Map();
+  const exitMap = new Map();
+  for (const [, evs] of sessionEventsMap.entries()) {
+    // rangeEvents is DESC, so last item is earliest (landing), first item is latest (exit)
+    const landingEv = evs[evs.length - 1];
+    const exitEv = evs[0];
+    if (landingEv) {
+      const k = landingEv.page_path || '/';
+      if (!landingMap.has(k)) landingMap.set(k, { page_path: k, page_title: landingEv.page_title || k, sessions: 0, uv: new Set(), dwellSum: 0, scrollSum: 0 });
+      const e = landingMap.get(k);
+      e.sessions += 1;
+      e.uv.add(landingEv.visitor_hash);
+      e.dwellSum += Number(landingEv.dwell_seconds) || 0;
+      e.scrollSum += Number(landingEv.scroll_depth) || 0;
+    }
+    if (exitEv) {
+      const k = exitEv.page_path || '/';
+      if (!exitMap.has(k)) exitMap.set(k, { page_path: k, page_title: exitEv.page_title || k, sessions: 0, uv: new Set(), dwellSum: 0, scrollSum: 0 });
+      const e = exitMap.get(k);
+      e.sessions += 1;
+      e.uv.add(exitEv.visitor_hash);
+      e.dwellSum += Number(exitEv.dwell_seconds) || 0;
+      e.scrollSum += Number(exitEv.scroll_depth) || 0;
+    }
+  }
+
+  // Lead Actions & Course Interest
+  let courseViews = 0;
+  let contactSubmitsAction = 0;
+  let phoneCopies = 0;
+  let emailSocial = 0;
+  const courseCountMap = new Map();
+
+  for (const act of rangeActions) {
+    if (act.action_type === 'course_view') {
+      courseViews += 1;
+      highIntentVisitorsSet.add(act.visitor_hash);
+      exploredVisitorsSet.add(act.visitor_hash);
+      if (act.action_label) {
+        courseCountMap.set(act.action_label, (courseCountMap.get(act.action_label) || 0) + 1);
+      }
+    } else if (act.action_type === 'contact_submit') {
+      contactSubmitsAction += 1;
+      contactSubmittedVisitorsSet.add(act.visitor_hash);
+      highIntentVisitorsSet.add(act.visitor_hash);
+      exploredVisitorsSet.add(act.visitor_hash);
+    } else if (act.action_type === 'phone_click' || act.action_type === 'copy_action') {
+      phoneCopies += 1;
+      highIntentVisitorsSet.add(act.visitor_hash);
+    } else if (act.action_type === 'email_click' || act.action_type === 'social_click') {
+      emailSocial += 1;
+      highIntentVisitorsSet.add(act.visitor_hash);
+    }
+  }
+
+  const dbInquiriesInRange = Number(rangeInquiriesRows?.[0]?.total) || 0;
+  const contactSubmitsTotal = Math.max(contactSubmitsAction, dbInquiriesInRange);
+  const totalVisitorsCount = allVisitorsSet.size;
+  const funnelConverted = Math.min(
+    Math.max(contactSubmittedVisitorsSet.size, dbInquiriesInRange),
+    Math.max(totalVisitorsCount, dbInquiriesInRange)
+  );
+  const funnelTotal = Math.max(totalVisitorsCount, funnelConverted);
+  const funnelHighIntent = Math.max(highIntentVisitorsSet.size, funnelConverted);
+  const funnelExplored = Math.max(exploredVisitorsSet.size, funnelHighIntent);
+  const conversionRate = funnelTotal > 0 ? Math.round((funnelConverted / funnelTotal) * 1000) / 10 : 0;
 
   const totalEvents = rangeEvents.length;
   const totalSessions = sessionPageCount.size;
@@ -602,28 +769,94 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
       ? `วัน${TH_DAYS_MON_FIRST[peakDayIdx]} เวลา ${String(peakHour).padStart(2, '0')}:00–${String(peakNextHour).padStart(2, '0')}:00 น.`
       : 'ยังไม่มีข้อมูลช่วงเวลาทองในช่วงนี้';
 
-  // Active visitors in last 5 minutes
+  // Active visitors & pages in last 5 minutes + grouped anonymous recent visits
   const fiveMinAgo = Date.now() - 5 * 60 * 1000;
   const activeVisitors5m = new Set();
-  const realtimeFeed = realtimeEvents.map((ev) => {
-    if (new Date(ev.created_at).getTime() >= fiveMinAgo) {
-      activeVisitors5m.add(ev.visitor_hash);
+  const activePagesMap = new Map();
+  const recentSessionMap = new Map();
+
+  const realtimeFeed = realtimeEvents.slice(0, 25).map((ev) => ({
+    event_id: ev.event_id,
+    page_path: ev.page_path,
+    page_title: ev.page_title || ev.page_path,
+    device_type: ev.device_type,
+    browser: ev.browser || 'Other',
+    os_name: ev.os_name || '',
+    referrer: ev.referrer || 'Direct',
+    is_returning: Boolean(ev.is_returning),
+    dwell_seconds: Number(ev.dwell_seconds) || 0,
+    scroll_depth: Number(ev.scroll_depth) || 0,
+    load_time_ms: ev.load_time_ms ? Number(ev.load_time_ms) : null,
+    created_at: ev.created_at,
+  }));
+
+  for (const ev of realtimeEvents) {
+    const ts = new Date(ev.created_at).getTime();
+    const isOnline = ts >= fiveMinAgo;
+    if (isOnline) {
+      if (!activeVisitors5m.has(ev.visitor_hash)) {
+        activeVisitors5m.add(ev.visitor_hash);
+        activePagesMap.set(ev.page_path || '/', (activePagesMap.get(ev.page_path || '/') || 0) + 1);
+      }
     }
-    return {
-      event_id: ev.event_id,
-      page_path: ev.page_path,
-      page_title: ev.page_title || ev.page_path,
-      device_type: ev.device_type,
-      browser: ev.browser || 'Other',
-      os_name: ev.os_name || '',
-      referrer: ev.referrer || 'Direct',
-      is_returning: Boolean(ev.is_returning),
+
+    let sess = recentSessionMap.get(ev.session_id);
+    if (!sess) {
+      sess = {
+        session_id: ev.session_id,
+        isOnline,
+        isReturning: Boolean(ev.is_returning),
+        deviceType: ev.device_type || 'desktop',
+        browser: ev.browser || 'Other',
+        osName: ev.os_name || '',
+        referrer: ev.referrer || 'Direct',
+        lastActivityAt: ev.created_at,
+        totalDwellSeconds: 0,
+        steps: [],
+      };
+      recentSessionMap.set(ev.session_id, sess);
+    }
+    if (isOnline) sess.isOnline = true;
+    sess.totalDwellSeconds += Number(ev.dwell_seconds) || 0;
+    sess.steps.push({
+      page_path: ev.page_path || '/',
+      page_title: ev.page_title || ev.page_path || '/',
       dwell_seconds: Number(ev.dwell_seconds) || 0,
       scroll_depth: Number(ev.scroll_depth) || 0,
-      load_time_ms: ev.load_time_ms ? Number(ev.load_time_ms) : null,
       created_at: ev.created_at,
-    };
-  });
+    });
+  }
+
+  const recentVisits = Array.from(recentSessionMap.values())
+    .slice(0, 20)
+    .map((s) => {
+      const chronoSteps = s.steps.slice().reverse();
+      // Deduplicate consecutive identical pages in path summary
+      const pathSummary = [];
+      for (const st of chronoSteps) {
+        if (pathSummary[pathSummary.length - 1] !== st.page_path) {
+          pathSummary.push(st.page_path);
+        }
+      }
+      return {
+        session_id: s.session_id,
+        isOnline: s.isOnline,
+        isReturning: s.isReturning,
+        deviceType: s.deviceType,
+        browser: s.browser,
+        osName: s.osName,
+        referrer: s.referrer,
+        lastActivityAt: s.lastActivityAt,
+        pageCount: chronoSteps.length,
+        totalDwellSeconds: s.totalDwellSeconds,
+        pathSummary,
+        steps: chronoSteps,
+      };
+    });
+
+  const activePages5m = Array.from(activePagesMap.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([page_path, count]) => ({ page_path, count }));
 
   const topPages = Array.from(pageMap.values())
     .sort((a, b) => b.pageViews - a.pageViews)
@@ -638,6 +871,21 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
       sharePercent: totalEvents ? Math.round((p.pageViews / totalEvents) * 1000) / 10 : 0,
     }));
 
+  const formatSessionPages = (m) =>
+    Array.from(m.values())
+      .sort((a, b) => b.sessions - a.sessions)
+      .slice(0, 10)
+      .map((p) => ({
+        page_path: p.page_path,
+        page_title: p.page_title,
+        pageViews: p.sessions,
+        sessions: p.sessions,
+        uniqueVisitors: p.uv.size,
+        avgDwellSeconds: p.sessions ? Math.round(p.dwellSum / p.sessions) : 0,
+        avgScrollDepth: p.sessions ? Math.round(p.scrollSum / p.sessions) : 0,
+        sharePercent: totalSessions ? Math.round((p.sessions / totalSessions) * 1000) / 10 : 0,
+      }));
+
   const visitorsOverTime = Array.from(seriesBuckets.values()).map((b) => ({
     key: b.key,
     label: b.label,
@@ -648,13 +896,40 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
 
   const topBrowsers = Array.from(browserMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
+    .slice(0, 8)
     .map(([name, count]) => ({ name, count, percent: totalEvents ? Math.round((count / totalEvents) * 100) : 0 }));
 
-  const topReferrers = Array.from(referrerMap.entries())
+  const osBreakdown = Array.from(osMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
+    .slice(0, 8)
     .map(([name, count]) => ({ name, count, percent: totalEvents ? Math.round((count / totalEvents) * 100) : 0 }));
+
+  const topReferrers = Array.from(referrerSessionMap.entries())
+    .map(([name, sessSet]) => ({ name, count: sessSet.size }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8)
+    .map((r) => ({
+      name: r.name,
+      count: r.count,
+      percent: totalSessions ? Math.round((r.count / totalSessions) * 100) : 0,
+    }));
+
+  const utmCampaigns = Array.from(utmMap.values())
+    .sort((a, b) => b.sessions.size - a.sessions.size)
+    .slice(0, 10)
+    .map((u) => ({
+      label: u.label,
+      source: u.source,
+      medium: u.medium,
+      campaign: u.campaign,
+      sessions: u.sessions.size,
+      pageViews: u.pageViews,
+    }));
+
+  const topCourses = Array.from(courseCountMap.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([name, count]) => ({ name, count }));
 
   return {
     generatedAt: now.toISOString(),
@@ -664,6 +939,7 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
       from: windowInfo.from,
       to: windowInfo.to,
       device: deviceFilter,
+      page: cleanPageFilter || null,
       granularity: windowInfo.granularity,
     },
     periods: {
@@ -710,8 +986,20 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
       count: peakCount,
       label: peakLabel,
     },
+    funnel: {
+      totalVisitors: funnelTotal,
+      exploredServices: funnelExplored,
+      highIntent: funnelHighIntent,
+      contactSubmitted: funnelConverted,
+      conversionRate,
+    },
     visitorsOverTime,
     topPages,
+    pagesIntelligence: {
+      top: topPages,
+      landing: formatSessionPages(landingMap),
+      exit: formatSessionPages(exitMap),
+    },
     heatmap: {
       days: TH_DAYS_MON_FIRST,
       matrix: heatmap,
@@ -719,11 +1007,22 @@ async function computeOverview({ rangeQuery, deviceFilter }) {
     },
     devices: deviceMap,
     browsers: topBrowsers,
+    osBreakdown,
     referrers: topReferrers,
+    utmCampaigns,
+    leadActions: {
+      courseViews,
+      contactSubmits: contactSubmitsTotal,
+      phoneCopies,
+      emailSocial,
+      topCourses,
+    },
     realtime: {
       activeNow5m: activeVisitors5m.size,
+      activePages5m,
       events: realtimeFeed,
     },
+    recentVisits,
   };
 }
 
@@ -742,7 +1041,8 @@ router.get('/overview', requireAdmin, async (req, res) => {
   try {
     const rawDevice = String(req.query.device || 'all').trim().toLowerCase();
     const deviceFilter = VALID_DEVICES.has(rawDevice) ? rawDevice : 'all';
-    const cacheKey = `${req.query.range || '7d'}|${req.query.from || ''}|${req.query.to || ''}|${deviceFilter}`;
+    const pageFilter = String(req.query.page || '').trim();
+    const cacheKey = `${req.query.range || '7d'}|${req.query.from || ''}|${req.query.to || ''}|${deviceFilter}|${pageFilter}`;
     const bypassCache = req.query.fresh === '1';
 
     const cached = overviewCache.get(cacheKey);
@@ -750,7 +1050,7 @@ router.get('/overview', requireAdmin, async (req, res) => {
       return res.json({ ok: true, cached: true, data: cached.data });
     }
 
-    const data = await computeOverview({ rangeQuery: req.query, deviceFilter });
+    const data = await computeOverview({ rangeQuery: req.query, deviceFilter, pageFilter });
     if (overviewCache.size > 40) overviewCache.clear();
     overviewCache.set(cacheKey, { data, expiresAt: Date.now() + OVERVIEW_CACHE_TTL_MS });
 
@@ -828,16 +1128,19 @@ router.get('/security', requireAdmin, async (req, res) => {
     let botLogs = [];
     let jsErrors = [];
     let emailLogs = [];
+    let auditLogs = [];
 
     if (dbStatus.connected) {
-      const [bots, errs, emails] = await Promise.all([
+      const [bots, errs, emails, audits] = await Promise.all([
         db.query('SELECT id, reason, user_agent, page_path, created_at FROM analytics_bot_events ORDER BY created_at DESC LIMIT 30').catch(() => []),
         db.query('SELECT id, page_path, message, source, device_type, created_at FROM analytics_js_errors ORDER BY created_at DESC LIMIT 30').catch(() => []),
         db.query('SELECT id, inquiry_id, email_type, recipient_email, subject, resend_email_id, status, error_message, created_at FROM email_logs ORDER BY created_at DESC LIMIT 40').catch(() => []),
+        auditLog.getRecentAuditLogs(50),
       ]);
       botLogs = bots;
       jsErrors = errs;
       emailLogs = emails;
+      auditLogs = audits;
     }
 
     return res.json({
@@ -850,7 +1153,9 @@ router.get('/security', requireAdmin, async (req, res) => {
           resendConfigured: mailer.isEmailConfigured(),
           emailQueue: emailQueue.getStats(),
           usingDefaultAdminKey: isDefaultAdminKey(),
+          inactivityTimeoutMinutes: 30,
         },
+        auditLogs,
         botLogs,
         jsErrors,
         emailLogs,

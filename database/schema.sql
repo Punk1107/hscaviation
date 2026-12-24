@@ -22,13 +22,15 @@ CREATE TABLE IF NOT EXISTS `inquiries` (
   `phone` VARCHAR(50) NOT NULL,
   `topic` VARCHAR(200) NOT NULL,
   `message` TEXT NOT NULL,
-  `status` ENUM('new', 'in_progress', 'replied', 'closed') NOT NULL DEFAULT 'new',
+  `status` ENUM('new', 'in_progress', 'replied', 'closed', 'spam') NOT NULL DEFAULT 'new',
   `source_ip` VARCHAR(64) DEFAULT NULL,
+  `deleted_at` TIMESTAMP NULL DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_inquiries_ticket_code` (`ticket_code`),
   KEY `idx_inquiries_status_created` (`status`, `created_at`),
+  KEY `idx_inquiries_deleted_created` (`deleted_at`, `created_at`),
   KEY `idx_inquiries_email` (`email`),
   KEY `idx_inquiries_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -93,6 +95,9 @@ CREATE TABLE IF NOT EXISTS `analytics_events` (
   `load_time_ms` INT UNSIGNED DEFAULT NULL,
   `dwell_seconds` INT UNSIGNED NOT NULL DEFAULT 0,
   `scroll_depth` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `utm_source` VARCHAR(100) DEFAULT NULL,
+  `utm_medium` VARCHAR(100) DEFAULT NULL,
+  `utm_campaign` VARCHAR(150) DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_ae_event_id` (`event_id`),
@@ -144,4 +149,49 @@ CREATE TABLE IF NOT EXISTS `admin_users` (
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_admin_users_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 8. Admin Security & Audit Trail Logs (บันทึกการเข้าสู่ระบบและการจัดการ)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `admin_audit_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `action` VARCHAR(64) NOT NULL,
+  `severity` ENUM('info', 'warning', 'critical') NOT NULL DEFAULT 'info',
+  `actor_email` VARCHAR(190) DEFAULT NULL,
+  `target_type` VARCHAR(64) DEFAULT NULL,
+  `target_id` VARCHAR(64) DEFAULT NULL,
+  `summary` VARCHAR(500) NOT NULL,
+  `ip_address` VARCHAR(64) DEFAULT NULL,
+  `user_agent` VARCHAR(300) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_audit_created` (`created_at`),
+  KEY `idx_audit_action` (`action`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 9. Admin Security State (เก็บเวลา Revoke Session สำหรับ "ออกจากระบบทุกเครื่อง")
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `admin_security_state` (
+  `state_key` VARCHAR(64) NOT NULL,
+  `state_value` VARCHAR(255) NOT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`state_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 10. Lead Actions & Course Interest Events (พฤติกรรมความสนใจหลักสูตรและการติดต่อ)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `analytics_actions` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `visitor_hash` CHAR(64) NOT NULL,
+  `session_id` VARCHAR(64) NOT NULL,
+  `action_type` ENUM('course_view', 'contact_submit', 'phone_click', 'email_click', 'social_click', 'copy_action') NOT NULL,
+  `action_label` VARCHAR(255) DEFAULT NULL,
+  `page_path` VARCHAR(255) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_actions_created_type` (`created_at`, `action_type`),
+  KEY `idx_actions_visitor` (`visitor_hash`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

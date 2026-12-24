@@ -303,123 +303,232 @@
             </div>
           </div>
 
-          <!-- Row 3: Visitors Over Time Chart + Top Pages -->
-          <div class="analytics-panels-2">
+          <!-- Active Page Drill-down Chip (shown when user clicks a page in Pages Intelligence) -->
+          <div id="pageDrilldownBanner" class="drilldown-banner" hidden>
+            <span>กำลังกรองสถิติเฉพาะหน้า: <strong id="pageDrilldownLabel">/</strong></span>
+            <button type="button" class="pill-action-btn" id="clearPageDrilldownBtn" style="min-height:30px; padding:4px 10px; font-size:0.78rem;">× ดูทุกหน้า</button>
+          </div>
+
+          <!-- Row 3 (Screenshot 1 Top): Visitors Over Time (1.5fr) + Real-time Activity (1fr) -->
+          <div class="analytics-panels-hero">
             <div class="analytics-panel">
               <div class="panel-head">
                 <div>
-                  <h3 class="panel-title">Visitors Over Time (กราฟผู้เข้าชมตามช่วงเวลา)</h3>
-                  <span class="panel-sub" id="chartSubtitle">แสดงข้อมูลแบบรายวัน</span>
+                  <h3 class="panel-title">Visitors Over Time</h3>
+                  <span class="panel-sub" id="chartSubtitle">แนวโน้ม Unique Visitors · ย้อนหลัง 7 วัน (Asia/Bangkok)</span>
                 </div>
                 <div class="seg-group" id="chartMetricGroup">
-                  <button type="button" class="seg-btn active" data-chart-metric="uniqueVisitors">Visitors</button>
-                  <button type="button" class="seg-btn" data-chart-metric="pageViews">Page Views</button>
+                  <button type="button" class="seg-btn active" data-chart-metric="uniqueVisitors">Unique</button>
                   <button type="button" class="seg-btn" data-chart-metric="sessions">Sessions</button>
+                  <button type="button" class="seg-btn" data-chart-metric="pageViews">Views</button>
                 </div>
               </div>
               <div class="scroll-hint">↔ เลื่อนซ้าย–ขวาเพื่อดูกราฟเต็ม และแตะจุดเพื่อดูตัวเลข</div>
               <div class="chart-wrap" id="visitorsChartContainer"></div>
             </div>
 
-            <div class="analytics-panel">
-              <div class="panel-head">
+            <div class="analytics-panel realtime-hero-panel">
+              <div class="panel-head" style="margin-bottom:14px;">
                 <div>
-                  <h3 class="panel-title">หน้าที่เข้าชมมากที่สุด (Top Pages)</h3>
-                  <span class="panel-sub">อันดับหน้าเว็บที่มีคนเปิดดูมากที่สุดในช่วงที่เลือก</span>
+                  <h3 class="panel-title">Real-time Activity</h3>
+                  <span class="panel-sub">กำลังใช้งานใน 5 นาทีล่าสุด</span>
+                </div>
+                <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+              </div>
+
+              <div class="rt-online-box">
+                <div class="rt-online-num" id="valActive5m">0</div>
+                <div class="rt-online-label">ผู้เข้าชมที่กำลังออนไลน์</div>
+              </div>
+
+              <div class="rt-active-pages-wrap">
+                <div class="rt-subhead">หน้าที่กำลังเปิดดูขณะนี้</div>
+                <div id="rtActivePagesList" class="rt-active-pages-list">
+                  <div class="rt-empty-inline">ยังไม่มีผู้เข้าชมออนไลน์ในขณะนี้</div>
                 </div>
               </div>
-              <div class="top-pages-list" id="topPagesList"></div>
+
+              <div class="rt-shield-foot">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>First-party Anonymous · กรอง Bot &amp; Prefetch</span>
+              </div>
             </div>
           </div>
 
-          <!-- Row 4: Peak Hour Heatmap (7 Days x 24 Hours) -->
-          <div class="analytics-panel" style="margin-bottom:18px;">
-            <div class="panel-head">
-              <div>
-                <h3 class="panel-title">Peak Hour Heatmap (ช่วงเวลายอดนิยม จันทร์–อาทิตย์ × 00:00–23:00 น.)</h3>
-                <span class="panel-sub">เวลาประเทศไทย Asia/Bangkok (UTC+7) — วางเมาส์บนช่องเพื่อดูจำนวนการเข้าชม</span>
+          <!-- Row 4 (Screenshot 1 Bottom): Conversion Funnel + Peak-Hour Heatmap (7 วัน × 24 ชม.) -->
+          <div class="analytics-panels-equal">
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Conversion Funnel</h3>
+                  <span class="panel-sub" id="funnelSubtitle">เส้นทางการเปลี่ยนผู้เข้าชมเป็นลูกค้าติดต่อจริง (Conversion: 0%)</span>
+                </div>
               </div>
-              <div class="hm-legend">
-                <span>น้อย</span>
-                <span class="hm-legend-box" style="background:var(--bg-surface-alt);"></span>
-                <span class="hm-legend-box hm-lvl-1"></span>
-                <span class="hm-legend-box hm-lvl-2"></span>
-                <span class="hm-legend-box hm-lvl-3"></span>
-                <span class="hm-legend-box hm-lvl-4"></span>
-                <span>มาก</span>
-              </div>
+              <div class="funnel-list" id="conversionFunnelList"></div>
             </div>
-            <div class="scroll-hint">↔ เลื่อนซ้าย–ขวาเพื่อดูช่วงเวลา 00:00–23:00 น. และแตะช่องเพื่อดูจำนวน</div>
-            <div class="heatmap-scroll">
-              <div class="heatmap-grid" id="heatmapGrid"></div>
+
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Peak-Hour Heatmap (7 วัน × 24 ชม.)</h3>
+                  <span class="panel-sub" id="heatmapSubtitle">ช่วงเวลาทอง (Peak): กำลังโหลดข้อมูล...</span>
+                </div>
+              </div>
+              <div class="scroll-hint">↔ เลื่อนซ้าย–ขวาเพื่อดูช่วงเวลา 00–23 น. และแตะช่องเพื่อดูจำนวน</div>
+              <div class="heatmap-scroll">
+                <div class="heatmap-grid heatmap-compact" id="heatmapGrid"></div>
+              </div>
             </div>
           </div>
 
-          <!-- Row 5: Real-Time Activity Stream + Device / Browser / Referrer Breakdown -->
-          <div class="analytics-panels-2">
+          <!-- Row 5 (Screenshot 2): Pages Intelligence + Audience & Traffic Sources -->
+          <div class="analytics-panels-equal">
             <div class="analytics-panel">
               <div class="panel-head">
                 <div>
-                  <h3 class="panel-title">Real-Time Activity (กิจกรรมผู้เข้าชมล่าสุด)</h3>
-                  <span class="panel-sub">แสดง 25 กิจกรรมล่าสุดพร้อมเวลาอ่านและความลึกในการเลื่อน</span>
+                  <h3 class="panel-title">Pages Intelligence</h3>
+                  <span class="panel-sub">คลิกที่ชื่อหน้าเพื่อกรองดูสถิติเฉพาะหน้านั้น (Drill-down)</span>
                 </div>
-                <span class="live-badge"><span class="live-dot"></span>ออนไลน์ 5 นาทีล่าสุด: <strong id="valActive5m">0</strong></span>
+                <div class="seg-group" id="pagesModeGroup">
+                  <button type="button" class="seg-btn active" data-pages-mode="top">Top</button>
+                  <button type="button" class="seg-btn" data-pages-mode="landing">Landing</button>
+                  <button type="button" class="seg-btn" data-pages-mode="exit">Exit</button>
+                </div>
               </div>
-              <div class="realtime-list" id="realtimeList"></div>
+              <div class="pages-intel-list" id="topPagesList"></div>
             </div>
 
             <div class="analytics-panel">
-              <div class="panel-head">
+              <div class="panel-head" style="margin-bottom:12px;">
                 <div>
-                  <h3 class="panel-title">อุปกรณ์ · เบราว์เซอร์ · แหล่งที่มา</h3>
-                  <span class="panel-sub">Device, Browser &amp; Referrer Breakdown</span>
+                  <h3 class="panel-title">Audience &amp; Traffic Sources</h3>
+                  <span class="panel-sub">อุปกรณ์, เบราว์เซอร์/OS (รวม LINE/FB) และแคมเปญ UTM</span>
                 </div>
+              </div>
+              <div class="seg-group" id="audienceTabGroup" style="margin-bottom:16px;">
+                <button type="button" class="seg-btn active" data-aud-tab="devices">อุปกรณ์ &amp; แหล่งที่มา</button>
+                <button type="button" class="seg-btn" data-aud-tab="browser">Browser &amp; OS</button>
+                <button type="button" class="seg-btn" data-aud-tab="utm">UTM</button>
               </div>
               <div id="breakdownContainer"></div>
+            </div>
+          </div>
+
+          <!-- Row 6 (Screenshot 3): Course Interest & Lead Actions + Live & Recent Visits -->
+          <div class="analytics-panels-equal">
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Course Interest &amp; Lead Actions</h3>
+                  <span class="panel-sub">หลักสูตรที่ถูกเปิดอ่านมากที่สุดและพฤติกรรมความสนใจติดต่อ</span>
+                </div>
+              </div>
+
+              <div class="lead-kpi-grid">
+                <div class="lead-kpi-tile">
+                  <div class="lead-kpi-num" id="actCourseViews">0</div>
+                  <div class="lead-kpi-label">ดูหลักสูตร</div>
+                </div>
+                <div class="lead-kpi-tile">
+                  <div class="lead-kpi-num" id="actContactSubmits">0</div>
+                  <div class="lead-kpi-label">ส่งฟอร์มติดต่อ</div>
+                </div>
+                <div class="lead-kpi-tile">
+                  <div class="lead-kpi-num" id="actPhoneCopies">0</div>
+                  <div class="lead-kpi-label">โทร / คัดลอกเบอร์</div>
+                </div>
+                <div class="lead-kpi-tile">
+                  <div class="lead-kpi-num" id="actEmailSocial">0</div>
+                  <div class="lead-kpi-label">อีเมล / FB</div>
+                </div>
+              </div>
+
+              <div class="lead-divider"></div>
+              <div class="lead-subhead">หลักสูตรยอดนิยม (TOP COURSE VIEWS)</div>
+              <div id="topCoursesList" class="top-courses-list">
+                <div class="rt-empty-inline">ยังไม่มีการเปิดดูรายละเอียดหลักสูตรในช่วงเวลานี้</div>
+              </div>
+            </div>
+
+            <div class="analytics-panel">
+              <div class="panel-head">
+                <div>
+                  <h3 class="panel-title">Live &amp; Recent Visits</h3>
+                  <span class="panel-sub">คลิกที่แถวใดก็ได้เพื่อดูไทม์ไลน์การเดินเว็บทีละก้าว (Anonymous)</span>
+                </div>
+                <button type="button" class="pill-action-btn" id="visitsOnlineOnlyBtn">เฉพาะออนไลน์</button>
+              </div>
+              <div class="visits-list" id="realtimeList"></div>
             </div>
           </div>
         </div>
 
         <!-- ================================================================
-             TAB 2: CONTACT INQUIRIES (DATA TABLE + RESEND REPLY WORKSPACE)
+             TAB 2: CONTACT MANAGEMENT (CONTACT INQUIRIES + SPAM + TRASH)
              ================================================================ -->
         <div id="panelInquiries" hidden>
-          <!-- Clickable KPI Summary Cards -->
-          <div class="metrics-grid" style="margin-bottom:18px;" id="adminKpiGrid">
-            <button type="button" class="metric-card metric-card-btn active" data-kpi-status="all">
-              <span class="metric-value" id="cntAll">0</span>
-              <span class="metric-label">ข้อความทั้งหมด</span>
-              <span class="metric-sub">Total Inquiries (TiDB)</span>
+          <div class="cm-section-head">
+            <span class="eyebrow">CONTACT MANAGEMENT</span>
+            <h2 class="cm-section-title">กล่องข้อความติดต่อ (Contact Inquiries)</h2>
+            <p class="cm-section-sub">จัดการข้อความสอบถามคำปรึกษาและหลักสูตรฝึกอบรมจากผู้เยี่ยมชมเว็บไซต์</p>
+          </div>
+
+          <!-- 4 Executive KPI Cards with Colored Icon Badges (Matches Screenshot 1) -->
+          <div class="cm-kpi-grid" id="adminKpiGrid">
+            <button type="button" class="cm-kpi-card active" data-kpi-status="all">
+              <div class="cm-kpi-left">
+                <span class="cm-kpi-num" id="cntAll">0</span>
+                <span class="cm-kpi-label">ข้อความทั้งหมด (Total)</span>
+              </div>
+              <span class="cm-kpi-icon blue" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </span>
             </button>
-            <button type="button" class="metric-card metric-card-btn" data-kpi-status="new">
-              <span class="metric-value" id="cntNew">0</span>
-              <span class="metric-label">รอตรวจสอบ (New)</span>
-              <span class="metric-sub">ข้อความใหม่จากลูกค้า</span>
+
+            <button type="button" class="cm-kpi-card" data-kpi-status="new">
+              <div class="cm-kpi-left">
+                <span class="cm-kpi-num amber" id="cntNew">0</span>
+                <span class="cm-kpi-label">รอการตอบกลับ (New)</span>
+              </div>
+              <span class="cm-kpi-icon amber" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
             </button>
-            <button type="button" class="metric-card metric-card-btn" data-kpi-status="in_progress">
-              <span class="metric-value" id="cntInProgress">0</span>
-              <span class="metric-label">กำลังดำเนินการ</span>
-              <span class="metric-sub">In Progress</span>
+
+            <button type="button" class="cm-kpi-card" data-kpi-status="replied">
+              <div class="cm-kpi-left">
+                <span class="cm-kpi-num green" id="cntReplied">0</span>
+                <span class="cm-kpi-label">ตอบกลับเรียบร้อย (Replied)</span>
+              </div>
+              <span class="cm-kpi-icon green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </span>
             </button>
-            <button type="button" class="metric-card metric-card-btn" data-kpi-status="replied">
-              <span class="metric-value" id="cntReplied">0</span>
-              <span class="metric-label">ตอบกลับแล้ว</span>
-              <span class="metric-sub">ส่งอีเมลผ่าน Resend แล้ว</span>
+
+            <button type="button" class="cm-kpi-card" data-kpi-status="closed">
+              <div class="cm-kpi-left">
+                <span class="cm-kpi-num slate" id="cntClosedSpam">0</span>
+                <span class="cm-kpi-label">ปิดเรื่อง / สแปม (Closed)</span>
+              </div>
+              <span class="cm-kpi-icon slate" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+              </span>
             </button>
           </div>
 
-          <!-- Search & Status Filter Bar -->
-          <div class="filter-toolbar">
+          <!-- Search & Status Filter Bar (with `/` shortcut) -->
+          <div class="filter-toolbar cm-toolbar">
             <div class="search-box">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="adminSearch" class="search-input" placeholder="ค้นหา Ticket, ชื่อ, องค์กร, อีเมล, เบอร์โทร..." aria-label="ค้นหารายการติดต่อลูกค้า" />
+              <input type="search" id="adminSearch" class="search-input" placeholder="ค้นหาตามชื่อ, อีเมล, หรือหัวข้อ... (กด / เพื่อค้นหา)" aria-label="ค้นหารายการติดต่อลูกค้า" />
             </div>
-            <div class="filter-pills" id="adminStatusFilters" role="group" aria-label="กรองตามสถานะ">
-              <button type="button" class="filter-pill active" data-status="all">ทั้งหมด</button>
-              <button type="button" class="filter-pill" data-status="new">ใหม่</button>
-              <button type="button" class="filter-pill" data-status="in_progress">กำลังดำเนินการ</button>
-              <button type="button" class="filter-pill" data-status="replied">ตอบกลับแล้ว</button>
-              <button type="button" class="filter-pill" data-status="closed">ปิดเคส</button>
+            <div class="filter-pills cm-filter-pills" id="adminStatusFilters" role="group" aria-label="กรองตามสถานะ">
+              <button type="button" class="filter-pill active" data-status="all">ทั้งหมด (All)</button>
+              <button type="button" class="filter-pill" data-status="new">ใหม่ (New)</button>
+              <button type="button" class="filter-pill" data-status="replied">ตอบแล้ว (Replied)</button>
+              <button type="button" class="filter-pill" data-status="closed">ปิดเรื่อง (Closed)</button>
+              <button type="button" class="filter-pill" data-status="spam">สแปม (Spam)</button>
+              <button type="button" class="filter-pill" data-status="deleted">ถังขยะ (Deleted) <span class="pill-mini-count" id="cntDeletedBadge" hidden>0</span></button>
             </div>
           </div>
 
@@ -427,16 +536,13 @@
           <div id="adminListPanel" style="margin-bottom: 20px;">
             <div class="result-count" id="adminListCount">กำลังโหลดข้อมูล...</div>
             <div class="data-table-wrap data-table-cards-wrap">
-              <table class="data-table data-table-cards" aria-label="ตารางข้อความติดต่อลูกค้า">
+              <table class="data-table data-table-cards cm-table" aria-label="ตารางข้อความติดต่อลูกค้า">
                 <thead>
                   <tr>
-                    <th>Ticket</th>
-                    <th>ชื่อผู้ติดต่อ / หน่วยงาน</th>
-                    <th>อีเมล / โทรศัพท์</th>
-                    <th>บริการที่สนใจ</th>
+                    <th>วันที่</th>
+                    <th>ผู้ติดต่อ</th>
+                    <th>หัวข้อ &amp; รายละเอียดข้อความ</th>
                     <th>สถานะ</th>
-                    <th>ตอบกลับ</th>
-                    <th>วันที่ส่ง</th>
                     <th>จัดการ</th>
                   </tr>
                 </thead>
@@ -450,15 +556,35 @@
           <div class="card card-static" id="detailPane">
             <div style="text-align:center; padding:42px 16px; color:var(--text-muted);">
               <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 12px; opacity:0.6;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              <p style="margin:0; font-size:0.95rem;">คลิกที่แถวใดก็ได้ในตารางด้านบน เพื่อดูรายละเอียดข้อความ ปรับสถานะ และส่งอีเมลตอบกลับลูกค้าผ่าน Resend</p>
+              <p style="margin:0; font-size:0.95rem;">คลิกที่แถวใดก็ได้ในตารางด้านบน เพื่อดูรายละเอียดข้อความ ปรับสถานะ และส่งอีเมลตอบกลับลูกค้า</p>
             </div>
           </div>
         </div>
 
         <!-- ================================================================
-             TAB 3: SECURITY & AUDIT
+             TAB 3: SECURITY OPERATIONS — SECURITY & AUDIT TRAIL + SYSTEM HEALTH
              ================================================================ -->
         <div id="panelSecurity" hidden>
+          <!-- Security Operations Hero Header (Matches Screenshot 2) -->
+          <div class="sec-ops-head">
+            <div>
+              <span class="eyebrow">SECURITY OPERATIONS</span>
+              <h2 class="cm-section-title">Security &amp; Audit Trail</h2>
+              <p class="cm-section-sub">บันทึกการเข้าสู่ระบบ, การล็อกบัญชีอัตโนมัติ และการดำเนินการของแอดมินล่าสุด (Auto-Logout เมื่อไม่ใช้งาน 30 นาที)</p>
+            </div>
+            <button type="button" class="btn-logout-all" id="logoutAllDevicesBtn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>ออกจากระบบทุกเครื่อง</span>
+            </button>
+          </div>
+
+          <!-- Audit Trail Card -->
+          <div class="analytics-panel sec-audit-card" style="margin-bottom:22px;">
+            <div id="secAuditTrailList">
+              <div class="sec-audit-empty">ยังไม่มีบันทึกเหตุการณ์ความปลอดภัย</div>
+            </div>
+          </div>
+
           <div class="engage-kpi-grid" id="securityHealthGrid" style="margin-bottom:18px;">
             <div class="engage-card">
               <div class="engage-label">Backend Server &amp; Uptime</div>
@@ -471,7 +597,7 @@
               <div class="engage-sub" id="secDbSub">Circuit Breaker: --</div>
             </div>
             <div class="engage-card">
-              <div class="engage-label">Resend Email &amp; Async Queue</div>
+              <div class="engage-label">Email Service &amp; Async Queue</div>
               <div class="engage-val" id="secResendVal">--</div>
               <div class="engage-sub" id="secResendSub">Queue: 0</div>
             </div>
@@ -485,13 +611,13 @@
           <div class="analytics-panel" style="margin-bottom:18px;">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title">Resend Email Audit Logs (ประวัติการส่งอีเมลล่าสุด 40 ฉบับ)</h3>
+                <h3 class="panel-title">Email Audit Logs (ประวัติการส่งอีเมลล่าสุด 40 ฉบับ)</h3>
                 <span class="panel-sub">ตรวจสอบสถานะอีเมลยืนยันลูกค้า แจ้งเตือนทีมงาน และข้อความตอบกลับ</span>
               </div>
             </div>
             <div class="scroll-hint">↔ เลื่อนซ้าย–ขวาเพื่อดูรายละเอียดตารางประวัติอีเมล</div>
             <div class="data-table-wrap">
-              <table class="data-table" aria-label="ประวัติการส่งอีเมล Resend">
+              <table class="data-table" aria-label="ประวัติการส่งอีเมล">
                 <thead>
                   <tr>
                     <th>เวลา</th>
@@ -499,7 +625,7 @@
                     <th>ผู้รับ</th>
                     <th>หัวข้อ</th>
                     <th>สถานะ</th>
-                    <th>Resend ID / หมายเหตุ</th>
+                    <th>Email ID / หมายเหตุ</th>
                   </tr>
                 </thead>
                 <tbody id="secEmailLogsBody"></tbody>

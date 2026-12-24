@@ -23,6 +23,11 @@
   let customFrom = '';
   let customTo = '';
   let deviceFilter = 'all';
+  let pageDrilldown = '';
+  let pagesMode = 'top'; // top | landing | exit
+  let audienceTab = 'devices'; // devices | browser | utm
+  let visitsOnlineOnly = false;
+  let expandedVisitId = null;
   let chartMetric = 'uniqueVisitors';
   let liveEnabled = true;
   let liveTimer = null;
@@ -44,9 +49,31 @@
   const STATUS_LABELS = {
     new: 'ใหม่ (New)',
     in_progress: 'กำลังดำเนินการ',
-    replied: 'ตอบกลับแล้ว',
-    closed: 'ปิดเคส',
+    replied: 'ตอบแล้ว (Replied)',
+    closed: 'ปิดเรื่อง (Closed)',
+    spam: 'สแปม (Spam)',
+    deleted: 'ถังขยะ (Deleted)',
   };
+
+  const AUDIT_ACTION_LABELS = {
+    LOGIN_SUCCESS: { label: 'เข้าสู่ระบบสำเร็จ', cls: 'replied' },
+    LOGIN_FAILED: { label: 'เข้าสู่ระบบไม่สำเร็จ', cls: 'in_progress' },
+    ACCOUNT_LOCKED: { label: 'ล็อกบัญชีอัตโนมัติ', cls: 'failed' },
+    LOGOUT: { label: 'ออกจากระบบ', cls: 'closed' },
+    AUTO_LOGOUT_IDLE: { label: 'Auto-Logout (30 นาที)', cls: 'closed' },
+    LOGOUT_ALL_DEVICES: { label: 'ออกจากระบบทุกเครื่อง', cls: 'failed' },
+    INQUIRY_STATUS_CHANGED: { label: 'เปลี่ยนสถานะข้อความ', cls: 'new' },
+    INQUIRY_SPAM: { label: 'ทำเครื่องหมายสแปม', cls: 'failed' },
+    INQUIRY_TRASHED: { label: 'ย้ายลงถังขยะ', cls: 'in_progress' },
+    INQUIRY_RESTORED: { label: 'กู้คืนข้อความ', cls: 'replied' },
+    INQUIRY_DELETED: { label: 'ลบข้อความถาวร', cls: 'failed' },
+    INQUIRY_REPLIED: { label: 'ส่งอีเมลตอบกลับ', cls: 'replied' },
+    INQUIRY_RESENT: { label: 'ส่งอีเมลซ้ำ', cls: 'new' },
+  };
+
+  const INACTIVITY_LIMIT_MS = 30 * 60 * 1000; // Auto-logout after 30 minutes idle
+  let idleTimer = null;
+  let lastIdleReset = 0;
 
   const EMAIL_TYPE_LABELS = {
     customer_confirmation: 'ยืนยันลูกค้าอัตโนมัติ',
@@ -160,8 +187,34 @@
     if (tip) tip.style.display = 'none';
   }
 
+  function stopIdleMonitor() {
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = null;
+    }
+  }
+
+  function resetIdleTimer() {
+    if (!adminKey) return;
+    const now = Date.now();
+    if (now - lastIdleReset < 10000 && idleTimer) return;
+    lastIdleReset = now;
+    stopIdleMonitor();
+    idleTimer = setTimeout(async () => {
+      if (!adminKey) return;
+      try {
+        await apiFetch('/api/auth/logout', {
+          method: 'POST',
+          body: JSON.stringify({ reason: 'inactivity_timeout' }),
+        });
+      } catch {}
+      forceLogout('ออกจากระบบอัตโนมัติเนื่องจากไม่มีการใช้งานเกิน 30 นาที กรุณาเข้าสู่ระบบใหม่');
+    }, INACTIVITY_LIMIT_MS);
+  }
+
   function forceLogout(reason) {
     stopLivePolling();
+    stopIdleMonitor();
     adminKey = '';
     selectedId = null;
     sessionStorage.removeItem(SESSION_KEY);
@@ -259,6 +312,7 @@
       params.set('range', rangeKey);
     }
     params.set('device', deviceFilter);
+    if (pageDrilldown) params.set('page', pageDrilldown);
     if (extra) {
       extra.split('&').forEach((pair) => {
         const [k, v] = pair.split('=');
@@ -287,13 +341,15 @@
   function renderVisitorsChart(series, granularity) {
     const container = $('visitorsChartContainer');
     const sub = $('chartSubtitle');
+    const metricLabel =
+      chartMetric === 'sessions' ? 'Sessions' : chartMetric === 'pageViews' ? 'Page Views' : 'Unique Visitors';
     if (sub) {
       sub.textContent =
         granularity === 'hour'
-          ? 'แสดงข้อมูลรายชั่วโมง (00:00–23:00 น.)'
+          ? `แนวโน้ม ${metricLabel} · รายชั่วโมงวันนี้ (Asia/Bangkok)`
           : granularity === 'month'
-          ? 'แสดงข้อมูลรายเดือน (12 เดือนล่าสุด)'
-          : `แสดงข้อมูลรายวัน (${series.length} วัน)`;
+          ? `แนวโน้ม ${metricLabel} · ย้อนหลัง 12 เดือน (Asia/Bangkok)`
+          : `แนวโน้ม ${metricLabel} · ย้อนหลัง ${series.length} วัน (Asia/Bangkok)`;
     }
     if (!series || !series.length) {
       container.innerHTML = '<div class="empty-state"><p>ยังไม่มีข้อมูลกราฟในช่วงเวลานี้</p></div>';
@@ -302,8 +358,8 @@
 
     const W = 720;
     const H = 240;
-    const padL = 42;
-    const padR = 16;
+    const padL = 38;
+    const padR = 18;
     const padT = 18;
     const padB = 34;
     const chartW = W - padL - padR;
@@ -316,16 +372,15 @@
     const xAt = (i) => (series.length === 1 ? padL + chartW / 2 : padL + (i / (series.length - 1)) * chartW);
     const yAt = (v) => padT + chartH - (v / niceMax) * chartH;
 
-    // Gridlines (4 steps)
+    // Dashed horizontal gridlines (4 steps)
     let gridHtml = '';
     for (let step = 0; step <= 4; step++) {
       const v = Math.round((niceMax / 4) * step);
       const y = yAt(v);
-      gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="chart-grid-line" />`;
-      gridHtml += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" class="chart-axis-text">${v}</text>`;
+      gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="chart-grid-line" stroke-dasharray="${step === 0 ? '' : '4 4'}" />`;
+      gridHtml += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" class="chart-axis-text">${v}</text>`;
     }
 
-    // X-axis ticks (avoid crowding)
     const maxTicks = 8;
     const stepEvery = Math.max(1, Math.ceil(series.length / maxTicks));
     let xTicksHtml = '';
@@ -342,10 +397,11 @@
       ` L${points[points.length - 1][0].toFixed(1)},${(padT + chartH).toFixed(1)}` +
       ` L${points[0][0].toFixed(1)},${(padT + chartH).toFixed(1)} Z`;
 
+    // Hollow-center crisp blue circles matching reference design
     const dotsHtml = series
       .map((d, i) => {
         const [cx, cy] = points[i];
-        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#0284C7" stroke="var(--bg-surface)" stroke-width="2" class="chart-dot" data-pt-idx="${i}" style="cursor:pointer;" />`;
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.8" fill="var(--bg-surface)" stroke="#0284C7" stroke-width="2.5" class="chart-dot" data-pt-idx="${i}" style="cursor:pointer;" />`;
       })
       .join('');
 
@@ -353,7 +409,7 @@
       <svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="กราฟผู้เข้าชมตามช่วงเวลา">
         <defs>
           <linearGradient id="hscAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0284C7" stop-opacity="0.28" />
+            <stop offset="0%" stop-color="#0284C7" stop-opacity="0.24" />
             <stop offset="100%" stop-color="#0284C7" stop-opacity="0.01" />
           </linearGradient>
         </defs>
@@ -381,53 +437,138 @@
     });
   }
 
-  function renderTopPages(pages) {
+  function renderRealtimeHero(realtime) {
+    const active = realtime?.activeNow5m ?? 0;
+    $('valActive5m').textContent = active;
+    const pagesEl = $('rtActivePagesList');
+    if (!pagesEl) return;
+    const activePages = realtime?.activePages5m || [];
+    if (!activePages.length) {
+      pagesEl.innerHTML = '<div class="rt-empty-inline">ยังไม่มีผู้เข้าชมออนไลน์ในขณะนี้</div>';
+      return;
+    }
+    pagesEl.innerHTML = activePages
+      .map((p) => {
+        const label = PAGE_LABELS[p.page_path] || p.page_path;
+        return `
+          <div class="rt-active-page-row">
+            <span style="font-weight:600; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(label)}</span>
+            <span class="badge-status replied">${p.count} คน</span>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderConversionFunnel(funnel) {
+    const el = $('conversionFunnelList');
+    const sub = $('funnelSubtitle');
+    if (!el) return;
+    const f = funnel || { totalVisitors: 0, exploredServices: 0, highIntent: 0, contactSubmitted: 0, conversionRate: 0 };
+    if (sub) {
+      sub.textContent = `เส้นทางการเปลี่ยนผู้เข้าชมเป็นลูกค้าติดต่อจริง (Conversion: ${f.conversionRate || 0}%)`;
+    }
+    const base = Math.max(1, f.totalVisitors || 0);
+    const pctOf = (n) => (f.totalVisitors > 0 ? Math.round((n / base) * 1000) / 10 : 0);
+
+    const steps = [
+      { label: 'เข้าชมเว็บไซต์ทั้งหมด', count: f.totalVisitors, pct: f.totalVisitors > 0 ? 100 : 0 },
+      { label: 'สำรวจบริการ / หลักสูตร', count: f.exploredServices, pct: pctOf(f.exploredServices) },
+      { label: 'แสดงความสนใจสูง (ดูหลักสูตร/ติดต่อ)', count: f.highIntent, pct: pctOf(f.highIntent) },
+      { label: 'ส่งข้อความติดต่อสำเร็จ', count: f.contactSubmitted, pct: pctOf(f.contactSubmitted) },
+    ];
+
+    el.innerHTML = steps
+      .map(
+        (s) => `
+        <div class="funnel-step">
+          <div class="funnel-step-head">
+            <span class="funnel-step-label">${esc(s.label)}</span>
+            <span class="funnel-step-val">${s.count.toLocaleString()} คน <span>(${s.pct}%)</span></span>
+          </div>
+          <div class="funnel-bar-track">
+            <div class="funnel-bar-fill" style="width:${s.count > 0 ? Math.max(4, s.pct) : 0}%;"></div>
+          </div>
+        </div>`
+      )
+      .join('');
+  }
+
+  function renderTopPages(data) {
     const el = $('topPagesList');
+    const intel = data.pagesIntelligence || { top: data.topPages || [], landing: [], exit: [] };
+    const pages = intel[pagesMode] || data.topPages || [];
+    const unit = pagesMode === 'top' ? 'views' : 'sessions';
+
     if (!pages || !pages.length) {
       el.innerHTML = '<div class="empty-state"><p>ยังไม่มีข้อมูลหน้าเว็บที่เข้าชมในช่วงเวลานี้</p></div>';
       return;
     }
 
+    const maxCount = Math.max(1, ...pages.map((p) => Number(p.pageViews || p.sessions || 0)));
+
     el.innerHTML = pages
       .map((p) => {
         const label = PAGE_LABELS[p.page_path] || p.page_title || p.page_path;
+        const count = Number(p.pageViews || p.sessions || 0);
+        const barPct = Math.max(4, Math.round((count / maxCount) * 100));
+        const isDrilled = pageDrilldown === p.page_path;
         return `
-        <div class="top-page-item">
-          <div class="top-page-row">
-            <div style="min-width:0;">
-              <div class="top-page-name">${esc(label)}</div>
-              <div class="top-page-path">${esc(p.page_path)}</div>
+        <button type="button" class="page-intel-item ${isDrilled ? 'active-drill' : ''}" data-drill-page="${esc(p.page_path)}">
+          <div class="page-intel-head">
+            <div class="page-intel-title-wrap">
+              <span class="page-intel-title">${esc(label)}</span>
+              <span class="page-intel-path">${esc(p.page_path)}</span>
             </div>
-            <div style="text-align:right; flex-shrink:0;">
-              <strong style="font-size:0.95rem; color:var(--text-primary);">${p.pageViews}</strong>
-              <span style="font-size:0.75rem; color:var(--text-muted);"> views (${p.sharePercent}%)</span>
+            <div class="page-intel-metrics">
+              <strong>${count}</strong> ${unit} · ${p.uniqueVisitors} unique · ${formatDuration(p.avgDwellSeconds)} · ${p.avgScrollDepth}% scroll
             </div>
           </div>
-          <div class="top-page-bar-track">
-            <div class="top-page-bar-fill" style="width:${Math.max(4, p.sharePercent)}%;"></div>
+          <div class="page-intel-bar-track">
+            <div class="page-intel-bar-fill" style="width:${barPct}%;"></div>
           </div>
-          <div class="top-page-stats">
-            <span>Unique: <strong>${p.uniqueVisitors}</strong></span>
-            <span>อ่านเฉลี่ย: <strong>${formatDuration(p.avgDwellSeconds)}</strong></span>
-            <span>เลื่อนอ่าน: <strong>${p.avgScrollDepth}%</strong></span>
-          </div>
-        </div>`;
+        </button>`;
       })
       .join('');
+
+    el.querySelectorAll('[data-drill-page]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetPage = btn.getAttribute('data-drill-page');
+        pageDrilldown = pageDrilldown === targetPage ? '' : targetPage;
+        syncDrilldownBanner();
+        loadAnalytics({ fresh: true });
+      });
+    });
   }
 
-  function renderHeatmap(hm) {
+  function syncDrilldownBanner() {
+    const banner = $('pageDrilldownBanner');
+    const lbl = $('pageDrilldownLabel');
+    if (!banner || !lbl) return;
+    banner.hidden = !pageDrilldown;
+    if (pageDrilldown) {
+      lbl.textContent = `${PAGE_LABELS[pageDrilldown] || pageDrilldown} (${pageDrilldown})`;
+    }
+  }
+
+  function renderHeatmap(hm, peakHour) {
     const grid = $('heatmapGrid');
+    const sub = $('heatmapSubtitle');
+    if (sub && peakHour) {
+      sub.textContent =
+        peakHour.count > 0
+          ? `ช่วงเวลาทอง (Peak): ${peakHour.label} (สูงสุด ${peakHour.count} views)`
+          : 'ช่วงเวลาทอง (Peak): ยังไม่มีข้อมูลในช่วงเวลานี้';
+    }
     if (!hm || !hm.matrix) return;
 
     const max = hm.maxCount || 0;
     let html = '<div></div>';
     for (let h = 0; h < 24; h++) {
-      html += `<div class="hm-hour-head">${String(h).padStart(2, '0')}</div>`;
+      html += `<div class="hm-hour-head">${h % 3 === 0 ? String(h).padStart(2, '0') : ''}</div>`;
     }
 
     hm.days.forEach((dayName, dIdx) => {
-      html += `<div class="hm-day-label">วัน${esc(dayName)}</div>`;
+      html += `<div class="hm-day-label">${esc(dayName)}</div>`;
       for (let h = 0; h < 24; h++) {
         const val = hm.matrix[dIdx][h] || 0;
         let lvl = '';
@@ -461,90 +602,218 @@
     });
   }
 
-  function renderRealtimeAndBreakdown(data) {
-    $('valActive5m').textContent = data.realtime?.activeNow5m ?? 0;
-    const rtEl = $('realtimeList');
-    const events = data.realtime?.events || [];
+  function renderAudienceAndTraffic(data) {
+    const el = $('breakdownContainer');
+    if (!el) return;
 
-    if (!events.length) {
-      rtEl.innerHTML = '<div class="empty-state"><p>ยังไม่มีกิจกรรมผู้เข้าชมแบบ Real-time</p></div>';
-    } else {
-      rtEl.innerHTML = events
-        .map((ev) => {
-          const pageLabel = PAGE_LABELS[ev.page_path] || ev.page_path;
-          const badge = ev.is_returning
-            ? '<span class="badge-status replied">กลับมาซ้ำ</span>'
-            : '<span class="badge-status new">ใหม่</span>';
-          return `
-          <div class="realtime-row">
-            <div class="realtime-left">
-              <div class="realtime-page">${esc(pageLabel)} <span style="font-weight:400; font-family:var(--font-mono); font-size:0.74rem; color:var(--text-muted);">${esc(ev.page_path)}</span></div>
-              <div class="realtime-meta">
-                ${badge}
-                <span>${esc(ev.device_type)} · ${esc(ev.browser)}</span>
-                <span>ที่มา: ${esc(ev.referrer)}</span>
-                <span>อ่าน ${formatDuration(ev.dwell_seconds)} · เลื่อน ${ev.scroll_depth}%</span>
-              </div>
-            </div>
-            <div class="realtime-time">${formatTimeAgo(ev.created_at)}</div>
-          </div>`;
-        })
-        .join('');
+    if (audienceTab === 'devices') {
+      const dev = data.devices || { desktop: 0, mobile: 0, tablet: 0 };
+      const devTotal = dev.desktop + dev.mobile + dev.tablet;
+      const pct = (n) => (devTotal > 0 ? Math.round((n / devTotal) * 100) : 0);
+      const refs = data.referrers || [];
+      const maxRef = Math.max(1, ...refs.map((r) => r.count || 0));
+
+      const refsHtml = refs.length
+        ? refs
+            .map(
+              (r) => `
+              <div>
+                <div class="aud-ref-head">
+                  <span class="aud-ref-name">${esc(r.name)}</span>
+                  <span class="aud-ref-count"><strong>${r.count}</strong> sessions</span>
+                </div>
+                <div class="aud-ref-bar-track">
+                  <div class="aud-ref-bar-fill" style="width:${Math.max(4, Math.round((r.count / maxRef) * 100))}%;"></div>
+                </div>
+              </div>`
+            )
+            .join('')
+        : '<div class="rt-empty-inline">ยังไม่มีข้อมูลแหล่งที่มาในช่วงเวลานี้</div>';
+
+      el.innerHTML = `
+        <div class="aud-device-tiles">
+          <div class="aud-device-tile">
+            <div class="aud-device-pct">${pct(dev.desktop)}%</div>
+            <div class="aud-device-name">Desktop (${dev.desktop})</div>
+          </div>
+          <div class="aud-device-tile">
+            <div class="aud-device-pct">${pct(dev.mobile)}%</div>
+            <div class="aud-device-name">Mobile (${dev.mobile})</div>
+          </div>
+          <div class="aud-device-tile">
+            <div class="aud-device-pct">${pct(dev.tablet)}%</div>
+            <div class="aud-device-name">Tablet (${dev.tablet})</div>
+          </div>
+        </div>
+        <div class="aud-section-label">แหล่งที่มา (TOP REFERRERS)</div>
+        <div class="aud-ref-list">${refsHtml}</div>`;
+      return;
     }
 
-    // Breakdown: Devices, Browsers, Referrers
-    const dev = data.devices || { desktop: 0, mobile: 0, tablet: 0 };
-    const devTotal = dev.desktop + dev.mobile + dev.tablet || 1;
-    const pct = (n) => Math.round((n / devTotal) * 100);
+    if (audienceTab === 'browser') {
+      const browsers = data.browsers || [];
+      const osList = data.osBreakdown || [];
+      const renderBars = (list) =>
+        list.length
+          ? list
+              .map(
+                (item) => `
+                <div>
+                  <div class="aud-ref-head">
+                    <span class="aud-ref-name">${esc(item.name)}</span>
+                    <span class="aud-ref-count"><strong>${item.count}</strong> (${item.percent}%)</span>
+                  </div>
+                  <div class="page-intel-bar-track">
+                    <div class="page-intel-bar-fill" style="width:${Math.max(4, item.percent)}%;"></div>
+                  </div>
+                </div>`
+              )
+              .join('')
+          : '<div class="rt-empty-inline">ยังไม่มีข้อมูล</div>';
 
-    const browsersHtml = (data.browsers || []).length
-      ? data.browsers
+      el.innerHTML = `
+        <div class="grid-2" style="gap:16px;">
+          <div>
+            <div class="lead-subhead">เบราว์เซอร์ (BROWSERS / LINE / FB)</div>
+            <div class="aud-ref-list">${renderBars(browsers)}</div>
+          </div>
+          <div>
+            <div class="lead-subhead">ระบบปฏิบัติการ (OS)</div>
+            <div class="aud-ref-list">${renderBars(osList)}</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    // UTM tab
+    const utms = data.utmCampaigns || [];
+    if (!utms.length) {
+      el.innerHTML =
+        '<div class="rt-empty-inline" style="padding:32px 12px;">ยังไม่มีการเข้าชมจากลิงก์แคมเปญ UTM ในช่วงเวลานี้<br/><span style="font-size:0.78rem;">ตัวอย่าง: ?utm_source=facebook&amp;utm_medium=social&amp;utm_campaign=sms2026</span></div>';
+      return;
+    }
+    const maxUtm = Math.max(1, ...utms.map((u) => u.sessions || 0));
+    el.innerHTML = `
+      <div class="aud-ref-list">
+        ${utms
           .map(
-            (b) =>
-              `<div class="mini-stat-row"><span>${esc(b.name)}</span><strong>${b.count} (${b.percent}%)</strong></div>`
+            (u) => `
+          <div>
+            <div class="aud-ref-head">
+              <span class="aud-ref-name">${esc(u.label)}</span>
+              <span class="aud-ref-count"><strong>${u.sessions}</strong> sessions · ${u.pageViews} views</span>
+            </div>
+            <div class="aud-ref-bar-track">
+              <div class="aud-ref-bar-fill" style="width:${Math.max(5, Math.round((u.sessions / maxUtm) * 100))}%;"></div>
+            </div>
+          </div>`
           )
-          .join('')
-      : '<div style="font-size:0.82rem; color:var(--text-muted);">ยังไม่มีข้อมูล</div>';
+          .join('')}
+      </div>`;
+  }
 
-    const refHtml = (data.referrers || []).length
-      ? data.referrers
-          .map(
-            (r) =>
-              `<div class="mini-stat-row"><span>${esc(r.name)}</span><strong>${r.count} (${r.percent}%)</strong></div>`
-          )
-          .join('')
-      : '<div style="font-size:0.82rem; color:var(--text-muted);">ยังไม่มีข้อมูล</div>';
+  function renderLeadActions(leadActions) {
+    const la = leadActions || { courseViews: 0, contactSubmits: 0, phoneCopies: 0, emailSocial: 0, topCourses: [] };
+    $('actCourseViews').textContent = la.courseViews || 0;
+    $('actContactSubmits').textContent = la.contactSubmits || 0;
+    $('actPhoneCopies').textContent = la.phoneCopies || 0;
+    $('actEmailSocial').textContent = la.emailSocial || 0;
 
-    $('breakdownContainer').innerHTML = `
-      <div style="margin-bottom:18px;">
-        <div class="contact-item-label" style="margin-bottom:10px;">อุปกรณ์ที่ใช้เข้าชม (Devices)</div>
-        <div class="mini-stat-list">
-          <div>
-            <div class="mini-stat-row"><span>Desktop</span><strong>${dev.desktop} (${pct(dev.desktop)}%)</strong></div>
-            <div class="top-page-bar-track" style="margin-top:4px;"><div class="top-page-bar-fill" style="width:${pct(dev.desktop)}%;"></div></div>
+    const listEl = $('topCoursesList');
+    const courses = la.topCourses || [];
+    if (!courses.length) {
+      listEl.innerHTML = '<div class="rt-empty-inline">ยังไม่มีการเปิดดูรายละเอียดหลักสูตรในช่วงเวลานี้</div>';
+      return;
+    }
+    const maxC = Math.max(1, ...courses.map((c) => c.count || 0));
+    listEl.innerHTML = courses
+      .map(
+        (c) => `
+        <div>
+          <div class="aud-ref-head">
+            <span class="aud-ref-name">${esc(c.name)}</span>
+            <span class="aud-ref-count"><strong>${c.count}</strong> ครั้ง</span>
           </div>
-          <div>
-            <div class="mini-stat-row"><span>Mobile</span><strong>${dev.mobile} (${pct(dev.mobile)}%)</strong></div>
-            <div class="top-page-bar-track" style="margin-top:4px;"><div class="top-page-bar-fill" style="width:${pct(dev.mobile)}%; background:#10B981;"></div></div>
+          <div class="page-intel-bar-track">
+            <div class="page-intel-bar-fill" style="width:${Math.max(8, Math.round((c.count / maxC) * 100))}%;"></div>
           </div>
-          <div>
-            <div class="mini-stat-row"><span>Tablet / iPad</span><strong>${dev.tablet} (${pct(dev.tablet)}%)</strong></div>
-            <div class="top-page-bar-track" style="margin-top:4px;"><div class="top-page-bar-fill" style="width:${pct(dev.tablet)}%; background:#D9820B;"></div></div>
-          </div>
-        </div>
-      </div>
+        </div>`
+      )
+      .join('');
+  }
 
-      <div class="grid-2" style="gap:16px;">
-        <div class="sub-service" style="padding:14px 16px; margin-bottom:0;">
-          <div class="contact-item-label" style="margin-bottom:8px;">เบราว์เซอร์ยอดนิยม</div>
-          <div class="mini-stat-list">${browsersHtml}</div>
-        </div>
-        <div class="sub-service" style="padding:14px 16px; margin-bottom:0;">
-          <div class="contact-item-label" style="margin-bottom:8px;">แหล่งที่มา (Referrers)</div>
-          <div class="mini-stat-list">${refHtml}</div>
-        </div>
-      </div>
-    `;
+  function renderRecentVisits(data) {
+    const rtEl = $('realtimeList');
+    let visits = data.recentVisits || [];
+    if (visitsOnlineOnly) {
+      visits = visits.filter((v) => v.isOnline);
+    }
+
+    if (!visits.length) {
+      rtEl.innerHTML = `<div class="rt-empty-inline" style="padding:36px 12px;">${
+        visitsOnlineOnly ? 'ยังไม่มีผู้เข้าชมออนไลน์ใน 5 นาทีล่าสุด' : 'ยังไม่มีประวัติการเข้าชมล่าสุด'
+      }</div>`;
+      return;
+    }
+
+    rtEl.innerHTML = visits
+      .map((v) => {
+        const pathNames = (v.pathSummary || ['/']).map((p) => PAGE_LABELS[p] || p).join(' → ');
+        const osPart = v.osName ? ` (${v.osName})` : '';
+        const retLabel = v.isReturning ? 'กลับมาซ้ำ' : 'ใหม่';
+        const isExpanded = expandedVisitId === v.session_id;
+        const timeText =
+          Date.now() - new Date(v.lastActivityAt).getTime() < 24 * 60 * 60 * 1000
+            ? formatTimeAgo(v.lastActivityAt)
+            : formatDate(v.lastActivityAt);
+
+        const stepsHtml = isExpanded
+          ? `<div class="visit-timeline">
+              ${(v.steps || [])
+                .map(
+                  (st, i) => `
+                <div class="visit-step-row">
+                  <span><strong>${i + 1}.</strong> ${esc(PAGE_LABELS[st.page_path] || st.page_path)} <span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">${esc(st.page_path)}</span></span>
+                  <span style="white-space:nowrap;">${formatDuration(st.dwell_seconds)} · เลื่อน ${st.scroll_depth}%</span>
+                </div>`
+                )
+                .join('')}
+            </div>`
+          : '';
+
+        return `
+        <button type="button" class="visit-card" data-visit-id="${esc(v.session_id)}" aria-expanded="${isExpanded}">
+          <div class="visit-card-top">
+            <div class="visit-path-line">
+              <span class="visit-dot ${v.isOnline ? 'online' : ''}"></span>
+              <span>${esc(pathNames)}</span>
+            </div>
+            <span class="visit-time">${esc(timeText)}</span>
+          </div>
+          <div class="visit-card-bottom">
+            <span>${esc(v.deviceType)} · ${esc(v.browser)}${esc(osPart)} · ${esc(v.referrer)}</span>
+            <span>${v.pageCount} หน้า · ${formatDuration(v.totalDwellSeconds)} · ${retLabel}</span>
+          </div>
+          ${stepsHtml}
+        </button>`;
+      })
+      .join('');
+
+    rtEl.querySelectorAll('[data-visit-id]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const sid = card.getAttribute('data-visit-id');
+        expandedVisitId = expandedVisitId === sid ? null : sid;
+        if (latestAnalytics) renderRecentVisits(latestAnalytics);
+      });
+    });
+  }
+
+  function renderRealtimeAndBreakdown(data) {
+    renderRealtimeHero(data.realtime);
+    renderConversionFunnel(data.funnel);
+    renderAudienceAndTraffic(data);
+    renderLeadActions(data.leadActions);
+    renderRecentVisits(data);
   }
 
   function renderAnalytics(data) {
@@ -607,10 +876,11 @@
     jsErrEl.textContent = `${e.jsErrorsToday} JS Errors`;
     jsErrEl.className = `js-err-pill ${e.jsErrorsToday > 0 ? 'has-err' : ''}`;
 
-    // Row 3–5 Visualizations
+    // Row 3–6 Visualizations
+    syncDrilldownBanner();
     renderVisitorsChart(data.visitorsOverTime, data.filter.granularity);
-    renderTopPages(data.topPages);
-    renderHeatmap(data.heatmap);
+    renderTopPages(data);
+    renderHeatmap(data.heatmap, data.peakHour);
     renderRealtimeAndBreakdown(data);
     updateTimestampLabel();
   }
@@ -739,10 +1009,19 @@
       );
 
       const newCnt = data.counts?.new ?? 0;
+      const closedAndSpam = (data.counts?.closed ?? 0) + (data.counts?.spam ?? 0);
+      const deletedCnt = data.counts?.deleted ?? 0;
+
       $('cntAll').textContent = data.counts?.all ?? 0;
       $('cntNew').textContent = newCnt;
-      $('cntInProgress').textContent = data.counts?.in_progress ?? 0;
       $('cntReplied').textContent = data.counts?.replied ?? 0;
+      $('cntClosedSpam').textContent = closedAndSpam;
+
+      const delBadge = $('cntDeletedBadge');
+      if (delBadge) {
+        delBadge.hidden = deletedCnt <= 0;
+        delBadge.textContent = String(deletedCnt);
+      }
 
       const navBadge = $('navNewBadge');
       navBadge.hidden = newCnt <= 0;
@@ -756,35 +1035,55 @@
 
       const tbody = $('inquiryTableBody');
       if (!items.length) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--text-muted);">ยังไม่มีข้อความติดต่อลูกค้าในหมวดหมู่นี้</td></tr>`;
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="cm-empty-cell">
+              <div class="cm-empty-box">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="3 10 9 10 10.5 13 13.5 13 15 10 21 10"/></svg>
+                <strong>ไม่พบข้อความติดต่อ</strong>
+                <span>ไม่มีข้อมูลที่ตรงกับคำค้นหาหรือตัวกรองที่เลือก</span>
+              </div>
+            </td>
+          </tr>`;
         renderPagination();
         return;
       }
 
+      const isTrashView = activeStatus === 'deleted';
       tbody.innerHTML = items
         .map((item) => {
           const itemId = String(item.id);
+          const statusKey = item.deleted_at ? 'deleted' : item.status;
+          const actionsHtml = isTrashView
+            ? `
+              <div class="cm-row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-restore-id="${esc(itemId)}">กู้คืน</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-perm-delete-id="${esc(itemId)}" style="color:#DC2626;">ลบถาวร</button>
+              </div>`
+            : `
+              <div class="cm-row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-open-id="${esc(itemId)}">ดู / ตอบกลับ</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-trash-id="${esc(itemId)}" title="ย้ายลงถังขยะ" style="color:#DC2626;">ลบ</button>
+              </div>`;
+
           return `
           <tr class="${selectedId === itemId ? 'selected' : ''}" data-row-id="${esc(itemId)}">
-            <td data-label="Ticket"><span class="ticket-tag">${esc(item.ticket_code)}</span></td>
+            <td data-label="วันที่" style="white-space:nowrap;">
+              <div style="font-size:0.82rem; font-weight:600; color:var(--text-primary);">${formatDate(item.created_at)}</div>
+              <div class="ticket-tag" style="margin-top:2px;">${esc(item.ticket_code)}</div>
+            </td>
             <td data-label="ผู้ติดต่อ">
               <div style="font-weight:700;">${esc(item.full_name)}</div>
               <div style="font-size:0.78rem; color:var(--text-muted);">${esc(item.organization || '-')}</div>
+              <div style="font-size:0.78rem; color:var(--text-secondary); word-break:break-all;">${esc(item.email)} · ${esc(item.phone)}</div>
             </td>
-            <td data-label="ช่องทางติดต่อ">
-              <div style="font-size:0.84rem; word-break:break-all;">${esc(item.email)}</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">${esc(item.phone)}</div>
+            <td data-label="หัวข้อ & รายละเอียด" style="max-width:300px;">
+              <div style="font-weight:700; font-size:0.86rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.topic)}</div>
+              <div style="font-size:0.78rem; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.message_preview || '')}</div>
+              ${item.reply_count ? `<div style="font-size:0.72rem; color:var(--text-accent); margin-top:2px; font-weight:600;">ตอบกลับแล้ว ${item.reply_count} ครั้ง</div>` : ''}
             </td>
-            <td data-label="บริการที่สนใจ" style="max-width:220px;">
-              <div style="font-weight:600; font-size:0.84rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.topic)}</div>
-              <div style="font-size:0.76rem; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.message_preview || '')}</div>
-            </td>
-            <td data-label="สถานะ"><span class="badge-status ${esc(item.status)}">${esc(STATUS_LABELS[item.status] || item.status)}</span></td>
-            <td data-label="ตอบกลับ" style="font-family:var(--font-mono); font-size:0.82rem;">${item.reply_count || 0} ครั้ง</td>
-            <td data-label="วันที่ส่ง" style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap;">${formatDate(item.created_at)}</td>
-            <td data-label="จัดการ">
-              <button type="button" class="btn btn-secondary btn-sm" data-open-id="${esc(itemId)}">ดู / ตอบกลับ</button>
-            </td>
+            <td data-label="สถานะ"><span class="badge-status ${esc(statusKey)}">${esc(STATUS_LABELS[statusKey] || statusKey)}</span></td>
+            <td data-label="จัดการ">${actionsHtml}</td>
           </tr>`;
         })
         .join('');
@@ -799,12 +1098,61 @@
         });
       });
 
+      tbody.querySelectorAll('[data-trash-id]').forEach((btn) => {
+        btn.addEventListener('click', async (evt) => {
+          evt.stopPropagation();
+          const id = btn.getAttribute('data-trash-id');
+          try {
+            await apiFetch(`/api/inquiries/${encodeURIComponent(id)}/trash`, { method: 'PATCH' });
+            toast('ย้ายรายการลงถังขยะเรียบร้อยแล้ว');
+            if (selectedId === id) selectedId = null;
+            await loadInquiries();
+          } catch (err) {
+            if (err.status === 401) return forceLogout(err.message);
+            toast(err.message);
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-restore-id]').forEach((btn) => {
+        btn.addEventListener('click', async (evt) => {
+          evt.stopPropagation();
+          const id = btn.getAttribute('data-restore-id');
+          try {
+            await apiFetch(`/api/inquiries/${encodeURIComponent(id)}/restore`, { method: 'PATCH' });
+            toast('กู้คืนรายการออกจากถังขยะแล้ว');
+            await loadInquiries();
+          } catch (err) {
+            if (err.status === 401) return forceLogout(err.message);
+            toast(err.message);
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-perm-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', async (evt) => {
+          evt.stopPropagation();
+          const id = btn.getAttribute('data-perm-delete-id');
+          if (!window.confirm('ยืนยันลบข้อความนี้ออกจากฐานข้อมูลอย่างถาวร? (ไม่สามารถกู้คืนได้)')) return;
+          try {
+            await apiFetch(`/api/inquiries/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            detailCache.delete(id);
+            if (selectedId === id) selectedId = null;
+            toast('ลบข้อความอย่างถาวรแล้ว');
+            await loadInquiries();
+          } catch (err) {
+            if (err.status === 401) return forceLogout(err.message);
+            toast(err.message);
+          }
+        });
+      });
+
       renderPagination();
       updateTimestampLabel();
     } catch (err) {
       if (err.isAborted) return;
       if (err.status === 401) return forceLogout(err.message);
-      $('inquiryTableBody').innerHTML = `<tr><td colspan="8"><div class="form-alert error" style="margin:0;">${esc(err.message)}</div></td></tr>`;
+      $('inquiryTableBody').innerHTML = `<tr><td colspan="5"><div class="form-alert error" style="margin:0;">${esc(err.message)}</div></td></tr>`;
     }
   }
 
@@ -868,10 +1216,16 @@
           <select id="detailStatusSelect" class="form-control" style="width:auto; min-height:38px; padding:6px 12px; font-size:0.86rem;">
             <option value="new" ${d.status === 'new' ? 'selected' : ''}>ใหม่ (New)</option>
             <option value="in_progress" ${d.status === 'in_progress' ? 'selected' : ''}>กำลังดำเนินการ</option>
-            <option value="replied" ${d.status === 'replied' ? 'selected' : ''}>ตอบกลับแล้ว</option>
-            <option value="closed" ${d.status === 'closed' ? 'selected' : ''}>ปิดเคส</option>
+            <option value="replied" ${d.status === 'replied' ? 'selected' : ''}>ตอบแล้ว (Replied)</option>
+            <option value="closed" ${d.status === 'closed' ? 'selected' : ''}>ปิดเรื่อง (Closed)</option>
+            <option value="spam" ${d.status === 'spam' ? 'selected' : ''}>สแปม (Spam)</option>
           </select>
-          <button type="button" class="btn btn-secondary btn-sm" id="deleteInquiryBtn" style="color:#DC2626;">ลบรายการ</button>
+          ${
+            d.deleted_at
+              ? `<button type="button" class="btn btn-secondary btn-sm" id="restoreInquiryBtn">กู้คืน</button>
+                 <button type="button" class="btn btn-secondary btn-sm" id="deleteInquiryBtn" style="color:#DC2626;">ลบถาวร</button>`
+              : `<button type="button" class="btn btn-secondary btn-sm" id="trashInquiryBtn" style="color:#DC2626;">ย้ายลงถังขยะ</button>`
+          }
         </div>
       </div>
 
@@ -995,13 +1349,40 @@
       }
     });
 
-    $('deleteInquiryBtn').addEventListener('click', async () => {
+    $('trashInquiryBtn')?.addEventListener('click', async () => {
+      try {
+        await apiFetch(`/api/inquiries/${encodeURIComponent(inquiryId)}/trash`, { method: 'PATCH' });
+        detailCache.delete(inquiryId);
+        selectedId = null;
+        pane.innerHTML = '<p style="text-align:center; padding:32px; color:var(--text-muted);">ย้ายรายการลงถังขยะเรียบร้อยแล้ว (สามารถกู้คืนได้จากแท็บ ถังขยะ)</p>';
+        toast(`ย้ายรายการ ${d.ticket_code} ลงถังขยะแล้ว`);
+        await loadInquiries();
+      } catch (err) {
+        if (err.status === 401) return forceLogout(err.message);
+        toast('ย้ายลงถังขยะไม่สำเร็จ: ' + err.message);
+      }
+    });
+
+    $('restoreInquiryBtn')?.addEventListener('click', async () => {
+      try {
+        await apiFetch(`/api/inquiries/${encodeURIComponent(inquiryId)}/restore`, { method: 'PATCH' });
+        detailCache.delete(inquiryId);
+        toast(`กู้คืนรายการ ${d.ticket_code} เรียบร้อยแล้ว`);
+        await loadInquiries();
+        await loadDetail(inquiryId, false);
+      } catch (err) {
+        if (err.status === 401) return forceLogout(err.message);
+        toast('กู้คืนไม่สำเร็จ: ' + err.message);
+      }
+    });
+
+    $('deleteInquiryBtn')?.addEventListener('click', async () => {
       if (!window.confirm(`ยืนยันการลบรายการ ${d.ticket_code} (${d.full_name}) ออกจากฐานข้อมูลอย่างถาวร?`)) return;
       try {
         await apiFetch(`/api/inquiries/${encodeURIComponent(inquiryId)}`, { method: 'DELETE' });
         detailCache.delete(inquiryId);
         selectedId = null;
-        pane.innerHTML = '<p style="text-align:center; padding:32px; color:var(--text-muted);">ลบรายการเรียบร้อยแล้ว</p>';
+        pane.innerHTML = '<p style="text-align:center; padding:32px; color:var(--text-muted);">ลบรายการอย่างถาวรเรียบร้อยแล้ว</p>';
         toast(`ลบรายการ ${d.ticket_code} เรียบร้อยแล้ว`);
         await loadInquiries();
       } catch (err) {
@@ -1077,7 +1458,38 @@
   async function loadSecurityAudit() {
     try {
       const res = await apiFetch('/api/analytics/security');
-      const { system, botLogs, jsErrors, emailLogs } = res.data;
+      const { system, auditLogs = [], botLogs, jsErrors, emailLogs } = res.data;
+
+      // Render Security & Audit Trail (Screenshot 2)
+      const auditEl = $('secAuditTrailList');
+      if (auditEl) {
+        auditEl.innerHTML = auditLogs.length
+          ? `<div class="audit-trail-list">${auditLogs
+              .map((a) => {
+                const meta = AUDIT_ACTION_LABELS[a.action] || { label: a.action, cls: 'new' };
+                const sevClass = a.severity === 'critical' ? 'sev-critical' : a.severity === 'warning' ? 'sev-warning' : '';
+                return `
+                  <div class="audit-row ${sevClass}">
+                    <div class="audit-left">
+                      <div class="audit-top">
+                        <span class="badge-status ${esc(meta.cls)}">${esc(meta.label)}</span>
+                        <span class="audit-summary">${esc(a.summary)}</span>
+                      </div>
+                      <div class="audit-meta">
+                        ${a.actor_email ? `<span>โดย: <strong>${esc(a.actor_email)}</strong></span>` : ''}
+                        ${a.ip_address ? `<span>IP: ${esc(a.ip_address)}</span>` : ''}
+                        ${a.target_type && a.target_id ? `<span>เป้าหมาย: ${esc(a.target_type)} #${esc(a.target_id)}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="audit-time">
+                      <div>${formatTimeAgo(a.created_at)}</div>
+                      <div style="font-size:0.7rem; opacity:0.8;">${formatDate(a.created_at)}</div>
+                    </div>
+                  </div>`;
+              })
+              .join('')}</div>`
+          : '<div class="sec-audit-empty">ยังไม่มีบันทึกเหตุการณ์ความปลอดภัย</div>';
+      }
 
       $('secUptime').textContent = formatUptime(system.uptimeSeconds);
       $('secServerSub').textContent = 'Express + Brotli + Rate Limit';
@@ -1196,6 +1608,7 @@
       showLoggedIn(true, data.admin);
       syncExcludeDeviceButton();
       syncLiveButtons();
+      resetIdleTimer();
       await Promise.all([loadAnalytics({ fresh: true }), loadInquiries()]);
       startLivePolling();
       toast('เข้าสู่ระบบ HSC Admin Dashboard เรียบร้อยแล้ว');
@@ -1221,6 +1634,7 @@
       showLoggedIn(true, me.admin);
       syncExcludeDeviceButton();
       syncLiveButtons();
+      resetIdleTimer();
       await Promise.all([loadAnalytics({ fresh: true }), loadInquiries()]);
       startLivePolling();
     } catch {
@@ -1246,10 +1660,49 @@
       loginWithEmailPassword(email, password);
     });
 
-    $('adminLogoutBtn').addEventListener('click', () => {
+    $('adminLogoutBtn').addEventListener('click', async () => {
+      try {
+        await apiFetch('/api/auth/logout', { method: 'POST', body: JSON.stringify({ reason: 'manual' }) });
+      } catch {}
       forceLogout();
       $('adminPasswordInput').value = '';
       toast('ออกจากระบบเรียบร้อยแล้ว');
+    });
+
+    $('logoutAllDevicesBtn')?.addEventListener('click', async () => {
+      if (!window.confirm('ยืนยันออกจากระบบทุกเครื่อง? เซสชันที่ล็อกอินค้างไว้ในทุกอุปกรณ์และเบราว์เซอร์จะถูกยกเลิกทันที')) {
+        return;
+      }
+      const btn = $('logoutAllDevicesBtn');
+      btn.disabled = true;
+      try {
+        await apiFetch('/api/auth/logout-all', { method: 'POST' });
+        forceLogout('ออกจากระบบทุกเครื่องเรียบร้อยแล้ว เซสชันเก่าทั้งหมดถูกยกเลิกแล้ว');
+        $('adminPasswordInput').value = '';
+        toast('ออกจากระบบทุกเครื่องเรียบร้อยแล้ว');
+      } catch (err) {
+        if (err.status === 401) return forceLogout(err.message);
+        toast('ไม่สามารถออกจากระบบทุกเครื่องได้: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Global `/` keyboard shortcut to focus Contact Inquiries search box
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (activeMainTab === 'inquiries' && adminKey) {
+          e.preventDefault();
+          $('adminSearch')?.focus();
+        }
+      }
+    });
+
+    // 30-Minute Inactivity Auto-Logout Activity Listeners
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach((evtName) => {
+      window.addEventListener(evtName, resetIdleTimer, { passive: true });
     });
 
     // Main Tabs
@@ -1336,6 +1789,39 @@
           renderVisitorsChart(latestAnalytics.visitorsOverTime, latestAnalytics.filter.granularity);
         }
       });
+    });
+
+    // Pages Intelligence Mode Switcher (Top | Landing | Exit) + Clear Drill-down
+    $('pagesModeGroup')?.querySelectorAll('[data-pages-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pagesMode = btn.getAttribute('data-pages-mode');
+        $('pagesModeGroup').querySelectorAll('[data-pages-mode]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (latestAnalytics) renderTopPages(latestAnalytics);
+      });
+    });
+
+    $('clearPageDrilldownBtn')?.addEventListener('click', () => {
+      pageDrilldown = '';
+      syncDrilldownBanner();
+      loadAnalytics({ fresh: true });
+    });
+
+    // Audience & Traffic Sources Tabs (Devices | Browser & OS | UTM)
+    $('audienceTabGroup')?.querySelectorAll('[data-aud-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audienceTab = btn.getAttribute('data-aud-tab');
+        $('audienceTabGroup').querySelectorAll('[data-aud-tab]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (latestAnalytics) renderAudienceAndTraffic(latestAnalytics);
+      });
+    });
+
+    // Live & Recent Visits: Online Only Toggle
+    $('visitsOnlineOnlyBtn')?.addEventListener('click', () => {
+      visitsOnlineOnly = !visitsOnlineOnly;
+      $('visitsOnlineOnlyBtn').classList.toggle('live-on', visitsOnlineOnly);
+      if (latestAnalytics) renderRecentVisits(latestAnalytics);
     });
 
     // Inquiries Filters
