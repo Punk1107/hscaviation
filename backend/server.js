@@ -181,7 +181,7 @@ app.use(
     setHeaders(res, filePath) {
       if (/\.(jpg|jpeg|png|webp|svg|ico)$/i.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
-      } else if (/\.(css|js)$/i.test(filePath)) {
+      } else if (/\.(css|js|xml|txt)$/i.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
       } else if (/\.html$/i.test(filePath)) {
         res.setHeader('Cache-Control', 'no-cache');
